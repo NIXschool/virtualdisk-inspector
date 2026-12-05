@@ -56,7 +56,7 @@ internal static class ShellIntegration
         var exe = Environment.ProcessPath!;
         using (var prog = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{ProgId}"))
         {
-            prog.SetValue("", "Virtuelle Festplatte (VirtualDisk Inspector)");
+            prog.SetValue("", VirtualDiskInspector.Core.Localization.Loc.T("shell.progIdName"));
             using (var icon = prog.CreateSubKey("DefaultIcon"))
             {
                 icon.SetValue("", $"\"{exe}\",0");

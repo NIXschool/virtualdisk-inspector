@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using Microsoft.Win32;
 using VirtualDiskInspector.Core;
+using VirtualDiskInspector.Core.Localization;
 
 namespace VirtualDiskInspector.App;
 
@@ -14,7 +15,7 @@ public partial class ExtractWindow : Window
         SourceInfo.Text = sourceInfo;
         TargetBox.Text = defaultTarget;
         FullPathBox.IsChecked = settings.PreserveFullPath;
-        FullPathExample.Text = $"(z. B. Ziel\\{exampleSourcePath.Trim('/').Replace('/', '\\')})";
+        FullPathExample.Text = Loc.T("dlg.extract.example", exampleSourcePath.Trim('/').Replace('/', '\\'));
         OpenAfterBox.IsChecked = settings.OpenFolderAfterExtract;
         (settings.Overwrite switch
         {
@@ -41,7 +42,7 @@ public partial class ExtractWindow : Window
 
     private void Browse_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFolderDialog { Title = "Zielordner wählen" };
+        var dlg = new OpenFolderDialog { Title = Loc.T("dlg.extract.chooseFolder") };
         if (Directory.Exists(TargetDirectory))
         {
             dlg.InitialDirectory = TargetDirectory;
@@ -57,7 +58,7 @@ public partial class ExtractWindow : Window
     {
         if (string.IsNullOrWhiteSpace(TargetDirectory) || !Path.IsPathFullyQualified(TargetDirectory))
         {
-            MessageBox.Show(this, "Bitte einen vollständigen Zielpfad angeben (z. B. D:\\Export).", Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Loc.T("dlg.extract.needPath"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 

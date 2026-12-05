@@ -7,6 +7,7 @@ using ICSharpCode.AvalonEdit.Highlighting;
 using ICSharpCode.AvalonEdit.Highlighting.Xshd;
 using System.Xml;
 using VirtualDiskInspector.Core;
+using VirtualDiskInspector.Core.Localization;
 
 namespace VirtualDiskInspector.App;
 
@@ -51,7 +52,7 @@ internal static class PreviewBuilder
 
         if (entry.Length == 0)
         {
-            return new PreviewResult { Kind = PreviewKind.Message, Text = "Leere Datei (0 Bytes)." };
+            return new PreviewResult { Kind = PreviewKind.Message, Text = Loc.T("pv.empty") };
         }
 
         var ext = entry.Extension;
@@ -80,7 +81,7 @@ internal static class PreviewBuilder
                     Kind = PreviewKind.Text,
                     Text = Decode(unpacked),
                     Highlighting = PickHighlighting(inner, unpacked),
-                    Note = "Inhalt aus .gz entpackt" + (unpacked.Length >= TextLimit ? " (erste 2 MB)" : ""),
+                    Note = Loc.T("pv.gz") + (unpacked.Length >= TextLimit ? Loc.T("pv.first2mb") : ""),
                 };
             }
         }
@@ -92,7 +93,7 @@ internal static class PreviewBuilder
                 Kind = PreviewKind.Text,
                 Text = Decode(prefix),
                 Highlighting = PickHighlighting(entry.Name, prefix),
-                Note = entry.Length > prefix.Length ? $"Zeigt die ersten {PathUtil.FormatSize(prefix.Length)} von {PathUtil.FormatSize(entry.Length)}" : null,
+                Note = entry.Length > prefix.Length ? Loc.T("pv.partial", PathUtil.FormatSize(prefix.Length), PathUtil.FormatSize(entry.Length)) : null,
             };
         }
 
@@ -101,7 +102,7 @@ internal static class PreviewBuilder
         {
             Kind = PreviewKind.Hex,
             Text = HexDump(hexBytes),
-            Note = "Binärdatei – Hex-Ansicht" + (entry.Length > hexBytes.Length ? $" (erste {PathUtil.FormatSize(hexBytes.Length)})" : ""),
+            Note = Loc.T("pv.binary") + (entry.Length > hexBytes.Length ? Loc.T("pv.firstN", PathUtil.FormatSize(hexBytes.Length)) : ""),
         };
     }
 

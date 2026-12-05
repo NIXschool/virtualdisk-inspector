@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using VirtualDiskInspector.Core.Localization;
 
 namespace VirtualDiskInspector.Core;
 
@@ -20,7 +21,14 @@ public sealed class ExtractOptions
     public OverwriteMode Overwrite { get; set; } = OverwriteMode.Overwrite;
 }
 
-public sealed record ExtractProgress(string Phase, string? CurrentPath, int FilesDone, int FilesTotal, long BytesDone, long BytesTotal);
+public enum ExtractPhase
+{
+    Analyze,
+    Extract,
+    Done,
+}
+
+public sealed record ExtractProgress(ExtractPhase Phase, string? CurrentPath, int FilesDone, int FilesTotal, long BytesDone, long BytesTotal);
 
 public sealed class ExtractResult
 {
@@ -46,15 +54,15 @@ public sealed class ExtractResult
     public string BuildReport()
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"Dateien: {Files}, Ordner: {Directories}, Größe: {PathUtil.FormatSize(Bytes)}, Dauer: {Duration:hh\\:mm\\:ss}");
+        sb.AppendLine(Loc.T("rep.summary", Files, Directories, PathUtil.FormatSize(Bytes), Duration.ToString(@"hh\:mm\:ss")));
         if (Skipped > 0)
         {
-            sb.AppendLine($"Übersprungen (existierte bereits): {Skipped}");
+            sb.AppendLine(Loc.T("rep.skipped", Skipped));
         }
 
         if (Renamed.Count > 0)
         {
-            sb.AppendLine().AppendLine($"Für Windows umbenannt ({Renamed.Count}):");
+            sb.AppendLine().AppendLine(Loc.T("rep.renamed", Renamed.Count));
             foreach (var (s, t) in Renamed)
             {
                 sb.AppendLine($"  {s}  ->  {t}");
@@ -63,7 +71,7 @@ public sealed class ExtractResult
 
         if (SkippedSpecial.Count > 0)
         {
-            sb.AppendLine().AppendLine($"Gerätedateien/FIFOs/Sockets nicht entpackt ({SkippedSpecial.Count}):");
+            sb.AppendLine().AppendLine(Loc.T("rep.special", SkippedSpecial.Count));
             foreach (var s in SkippedSpecial)
             {
                 sb.AppendLine("  " + s);
@@ -72,7 +80,7 @@ public sealed class ExtractResult
 
         if (BrokenLinks.Count > 0)
         {
-            sb.AppendLine().AppendLine($"Nicht auflösbare Symlinks übersprungen ({BrokenLinks.Count}):");
+            sb.AppendLine().AppendLine(Loc.T("rep.broken", BrokenLinks.Count));
             foreach (var s in BrokenLinks)
             {
                 sb.AppendLine("  " + s);
@@ -81,7 +89,7 @@ public sealed class ExtractResult
 
         if (Errors.Count > 0)
         {
-            sb.AppendLine().AppendLine($"Fehler ({Errors.Count}):");
+            sb.AppendLine().AppendLine(Loc.T("rep.errors", Errors.Count));
             foreach (var (s, m) in Errors)
             {
                 sb.AppendLine($"  {s}: {m}");
@@ -129,7 +137,7 @@ public sealed class Extractor
         }
 
         var filesTotal = plan.Count(p => !p.Entry.IsDirectory);
-        progress?.Report(new ExtractProgress("Entpacke", null, 0, filesTotal, 0, totalBytes));
+        progress?.Report(new ExtractProgress(ExtractPhase.Extract, null, 0, filesTotal, 0, totalBytes));
 
         // Phase 2: copy.
         var buffer = new byte[BufferSize];
@@ -201,7 +209,7 @@ public sealed class Extractor
             }
         }
 
-        progress?.Report(new ExtractProgress("Fertig", null, filesDone, filesTotal, bytesDone, totalBytes));
+        progress?.Report(new ExtractProgress(ExtractPhase.Done, null, filesDone, filesTotal, bytesDone, totalBytes));
         result.Duration = sw.Elapsed;
         return result;
     }
@@ -237,7 +245,7 @@ public sealed class Extractor
             totalBytes += entry.Length;
             if (lastReport.ElapsedMilliseconds > 200)
             {
-                progress?.Report(new ExtractProgress("Analysiere", entry.UnixPath, 0, plan.Count, 0, totalBytes));
+                progress?.Report(new ExtractProgress(ExtractPhase.Analyze, entry.UnixPath, 0, plan.Count, 0, totalBytes));
                 lastReport.Restart();
             }
 
@@ -246,7 +254,7 @@ public sealed class Extractor
 
         if (entry.Inode is { } ino && !chain.Add(ino))
         {
-            result.Errors.Add((entry.UnixPath, "Symlink-Schleife erkannt – Ordner übersprungen."));
+            result.Errors.Add((entry.UnixPath, Loc.T("err.symlinkLoop")));
             return;
         }
 
@@ -289,7 +297,7 @@ public sealed class Extractor
                 written += n;
                 if (lastReport.ElapsedMilliseconds > 150)
                 {
-                    progress?.Report(new ExtractProgress("Entpacke", entry.UnixPath, filesDone, filesTotal, bytesBefore + written, totalBytes));
+                    progress?.Report(new ExtractProgress(ExtractPhase.Extract, entry.UnixPath, filesDone, filesTotal, bytesBefore + written, totalBytes));
                     lastReport.Restart();
                 }
             }

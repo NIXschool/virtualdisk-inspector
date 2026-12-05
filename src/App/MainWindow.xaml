@@ -1,6 +1,7 @@
 <Window x:Class="VirtualDiskInspector.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:VirtualDiskInspector.App"
         xmlns:ae="http://icsharpcode.net/sharpdevelop/avalonedit"
         Title="VirtualDisk Inspector" Width="1400" Height="860" MinWidth="900" MinHeight="500"
         Icon="pack://application:,,,/Assets/app.ico"
@@ -18,46 +19,47 @@
         <Border DockPanel.Dock="Top" Padding="10,8" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Background="{StaticResource PaneBrush}">
             <DockPanel LastChildFill="True">
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-                    <Button Style="{StaticResource ToolButton}" Click="Open_Click" ToolTip="Image öffnen (Strg+O)">
+                    <Button Style="{StaticResource ToolButton}" Click="Open_Click" ToolTip="{l:T tb.open.tip}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource Glyph}" Text="&#xED25;" Foreground="{StaticResource AccentBrush}" />
-                            <TextBlock Text="Öffnen" Margin="8,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{l:T tb.open}" Margin="8,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
                     <Rectangle Width="1" Fill="{StaticResource LineBrush}" Margin="6,4" />
-                    <Button x:Name="BackButton" Style="{StaticResource IconButton}" Click="Back_Click" ToolTip="Zurück (Alt+Links)" IsEnabled="False">
+                    <Button x:Name="BackButton" Style="{StaticResource IconButton}" Click="Back_Click" ToolTip="{l:T tb.back.tip}" IsEnabled="False">
                         <TextBlock Style="{StaticResource Glyph}" Text="&#xE72B;" />
                     </Button>
-                    <Button x:Name="ForwardButton" Style="{StaticResource IconButton}" Click="Forward_Click" ToolTip="Vor (Alt+Rechts)" IsEnabled="False">
+                    <Button x:Name="ForwardButton" Style="{StaticResource IconButton}" Click="Forward_Click" ToolTip="{l:T tb.forward.tip}" IsEnabled="False">
                         <TextBlock Style="{StaticResource Glyph}" Text="&#xE72A;" />
                     </Button>
-                    <Button x:Name="UpButton" Style="{StaticResource IconButton}" Click="Up_Click" ToolTip="Übergeordneter Ordner (Rücktaste)" IsEnabled="False">
+                    <Button x:Name="UpButton" Style="{StaticResource IconButton}" Click="Up_Click" ToolTip="{l:T tb.up.tip}" IsEnabled="False">
                         <TextBlock Style="{StaticResource Glyph}" Text="&#xE74A;" />
                     </Button>
                     <Rectangle Width="1" Fill="{StaticResource LineBrush}" Margin="6,4" />
                     <Button x:Name="ExtractButton" Style="{StaticResource ToolButton}" Click="Extract_Click" IsEnabled="False"
-                            ToolTip="Markierte Einträge entpacken – ohne Markierung den aktuellen Ordner (Strg+E)">
+                            ToolTip="{l:T tb.extract.tip}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource Glyph}" Text="&#xE896;" Foreground="#2E7D32" />
-                            <TextBlock x:Name="ExtractButtonText" Text="Entpacken…" Margin="8,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock x:Name="ExtractButtonText" Text="{l:T tb.extract}" Margin="8,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                    <Button Style="{StaticResource IconButton}" Click="About_Click" ToolTip="Info &amp; Lizenzen (F1)">
+                    <Button Style="{StaticResource IconButton}" Click="About_Click" ToolTip="{l:T tb.about.tip}">
                         <TextBlock Style="{StaticResource Glyph}" Text="&#xE946;" />
                     </Button>
-                    <Button Style="{StaticResource IconButton}" Click="Menu_Click" ToolTip="Weitere Optionen">
+                    <Button Style="{StaticResource IconButton}" Click="Menu_Click" ToolTip="{l:T tb.more.tip}">
                         <TextBlock Style="{StaticResource Glyph}" Text="&#xE712;" />
                         <Button.ContextMenu>
                             <ContextMenu x:Name="MainMenu">
-                                <MenuItem Header="Im Windows-Menü „Öffnen mit“ eintragen" Click="RegisterOpenWith_Click" />
-                                <MenuItem Header="Aus „Öffnen mit“ entfernen" Click="UnregisterOpenWith_Click" />
+                                <MenuItem Header="{l:T menu.registerOpenWith}" Click="RegisterOpenWith_Click" />
+                                <MenuItem Header="{l:T menu.unregisterOpenWith}" Click="UnregisterOpenWith_Click" />
+                                <MenuItem x:Name="LanguageMenu" Header="{l:T menu.language}" />
                                 <Separator />
-                                <MenuItem Header="Alle Images schließen" Click="CloseAll_Click" />
+                                <MenuItem Header="{l:T menu.closeAll}" Click="CloseAll_Click" />
                                 <Separator />
-                                <MenuItem Header="Info &amp; Lizenzen…" Click="About_Click" InputGestureText="F1" />
+                                <MenuItem Header="{l:T menu.about}" Click="About_Click" InputGestureText="F1" />
                             </ContextMenu>
                         </Button.ContextMenu>
                     </Button>
@@ -70,12 +72,12 @@
                         <ColumnDefinition Width="280" />
                     </Grid.ColumnDefinitions>
                     <TextBox x:Name="PathBox" VerticalContentAlignment="Center" KeyDown="PathBox_KeyDown" FontFamily="{StaticResource MonoFont}"
-                             ToolTip="Pfad im Volume – eintippen und Enter drücken" />
+                             ToolTip="{l:T tb.path.tip}" />
                     <Grid Grid.Column="2">
                         <TextBox x:Name="SearchBox" VerticalContentAlignment="Center" KeyDown="SearchBox_KeyDown" Padding="30,0,30,0"
-                                 ToolTip="Rekursiv im aktuellen Ordner suchen (Wildcards * und ? erlaubt) – Enter startet, Strg+F" />
+                                 ToolTip="{l:T tb.search.tip}" />
                         <TextBlock Style="{StaticResource Glyph}" Text="&#xE721;" Margin="10,0,0,0" HorizontalAlignment="Left" Foreground="{StaticResource MutedBrush}" FontSize="14" IsHitTestVisible="False" />
-                        <TextBlock x:Name="SearchHint" Text="Suchen…" Margin="32,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" IsHitTestVisible="False" />
+                        <TextBlock x:Name="SearchHint" Text="{l:T tb.search}" Margin="32,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" IsHitTestVisible="False" />
                     </Grid>
                 </Grid>
             </DockPanel>
@@ -87,9 +89,9 @@
                 <StackPanel x:Name="ProgressPanel" Orientation="Horizontal" DockPanel.Dock="Right" Visibility="Collapsed">
                     <TextBlock x:Name="ProgressText" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{StaticResource MutedBrush}" />
                     <ProgressBar x:Name="ProgressBar" Width="220" Height="6" VerticalAlignment="Center" Maximum="1000" />
-                    <Button Content="Abbrechen" Margin="10,0,0,0" Padding="10,2" Click="CancelOperation_Click" />
+                    <Button Content="{l:T app.cancel}" Margin="10,0,0,0" Padding="10,2" Click="CancelOperation_Click" />
                 </StackPanel>
-                <TextBlock x:Name="StatusText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="Bereit" />
+                <TextBlock x:Name="StatusText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{l:T app.ready}" />
             </DockPanel>
         </Border>
 
@@ -157,17 +159,17 @@
                     </ListView.ItemContainerStyle>
                     <ListView.ContextMenu>
                         <ContextMenu x:Name="ListMenu" Opened="ListMenu_Opened">
-                            <MenuItem x:Name="MenuOpen" Header="Öffnen" Click="MenuOpen_Click" FontWeight="SemiBold" />
-                            <MenuItem x:Name="MenuOpenWith" Header="Öffnen mit…" Click="MenuOpenWith_Click" />
-                            <MenuItem x:Name="MenuExtract" Header="Entpacken nach…" Click="Extract_Click" />
-                            <MenuItem x:Name="MenuShowFolder" Header="Im Ordner anzeigen" Click="MenuShowFolder_Click" />
+                            <MenuItem x:Name="MenuOpen" Header="{l:T menu.open}" Click="MenuOpen_Click" FontWeight="SemiBold" />
+                            <MenuItem x:Name="MenuOpenWith" Header="{l:T menu.openWith}" Click="MenuOpenWith_Click" />
+                            <MenuItem x:Name="MenuExtract" Header="{l:T menu.extractTo}" Click="Extract_Click" />
+                            <MenuItem x:Name="MenuShowFolder" Header="{l:T menu.showInFolder}" Click="MenuShowFolder_Click" />
                             <Separator />
-                            <MenuItem Header="Unix-Pfad kopieren" Click="MenuCopyPath_Click" />
+                            <MenuItem Header="{l:T menu.copyPath}" Click="MenuCopyPath_Click" />
                         </ContextMenu>
                     </ListView.ContextMenu>
                     <ListView.View>
                         <GridView x:Name="Columns">
-                            <GridViewColumn Header="Name" Width="270">
+                            <GridViewColumn Header="{l:T col.name}" Width="270">
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal">
@@ -177,23 +179,23 @@
                                     </DataTemplate>
                                 </GridViewColumn.CellTemplate>
                             </GridViewColumn>
-                            <GridViewColumn Header="Größe" Width="80">
+                            <GridViewColumn Header="{l:T col.size}" Width="80">
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding SizeText}" TextAlignment="Right" MinWidth="62" />
                                     </DataTemplate>
                                 </GridViewColumn.CellTemplate>
                             </GridViewColumn>
-                            <GridViewColumn Header="Geändert" Width="122" DisplayMemberBinding="{Binding DateText}" />
-                            <GridViewColumn Header="Typ" Width="105" DisplayMemberBinding="{Binding TypeText}" />
-                            <GridViewColumn Header="Rechte" Width="92">
+                            <GridViewColumn Header="{l:T col.modified}" Width="122" DisplayMemberBinding="{Binding DateText}" />
+                            <GridViewColumn Header="{l:T col.type}" Width="105" DisplayMemberBinding="{Binding TypeText}" />
+                            <GridViewColumn Header="{l:T col.mode}" Width="92">
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding ModeText}" FontFamily="{StaticResource MonoFont}" FontSize="12" />
                                     </DataTemplate>
                                 </GridViewColumn.CellTemplate>
                             </GridViewColumn>
-                            <GridViewColumn Header="Besitzer" Width="100" DisplayMemberBinding="{Binding OwnerText}" />
+                            <GridViewColumn Header="{l:T col.owner}" Width="100" DisplayMemberBinding="{Binding OwnerText}" />
                         </GridView>
                     </ListView.View>
                 </ListView>
@@ -212,13 +214,13 @@
                             <Button Padding="10,4" Margin="0,0,6,0" Click="MenuOpen_Click">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Style="{StaticResource Glyph}" Text="&#xE8A7;" FontSize="13" />
-                                    <TextBlock Text="Öffnen" Margin="6,0,0,0" />
+                                    <TextBlock Text="{l:T pv.openBtn}" Margin="6,0,0,0" />
                                 </StackPanel>
                             </Button>
                             <Button Padding="10,4" Click="Extract_Click">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Style="{StaticResource Glyph}" Text="&#xE896;" FontSize="13" />
-                                    <TextBlock Text="Entpacken…" Margin="6,0,0,0" />
+                                    <TextBlock Text="{l:T pv.extractBtn}" Margin="6,0,0,0" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>
@@ -256,18 +258,18 @@
                     <Image Source="pack://application:,,,/Assets/logo.png" Width="128" Height="128" Margin="0,0,0,14" RenderOptions.BitmapScalingMode="HighQuality" />
                     <TextBlock Text="VirtualDisk Inspector" FontSize="26" FontWeight="SemiBold" HorizontalAlignment="Center" />
                     <TextBlock Margin="0,10,0,0" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="14"
-                               Text="Virtuelle Festplatten durchsuchen, Dateien ansehen und entpacken – ohne VM zu starten." />
+                               Text="{l:T app.tagline}" />
                     <Border Margin="0,26,0,0" Padding="28,22" BorderBrush="#B6C2D1" BorderThickness="2" CornerRadius="10" Background="#F7F9FC">
                         <StackPanel>
                             <TextBlock Style="{StaticResource Glyph}" Text="&#xE896;" FontSize="30" HorizontalAlignment="Center" Foreground="{StaticResource AccentBrush}" />
-                            <TextBlock Margin="0,10,0,0" HorizontalAlignment="Center" FontSize="14" Text="Datei hierher ziehen oder" />
-                            <Button Margin="0,12,0,0" HorizontalAlignment="Center" Padding="18,6" Click="Open_Click" Content="Image öffnen…" />
+                            <TextBlock Margin="0,10,0,0" HorizontalAlignment="Center" FontSize="14" Text="{l:T welcome.drop}" />
+                            <Button Margin="0,12,0,0" HorizontalAlignment="Center" Padding="18,6" Click="Open_Click" Content="{l:T welcome.open}" />
                         </StackPanel>
                     </Border>
                     <TextBlock Margin="0,20,0,0" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="12" LineHeight="19" x:Name="FormatsText"
-                               Text="Formate: VMDK (auch streamOptimized), OVA, OVF, VHD, VHDX, VDI, IMG/RAW, ISO, DMG, XVA&#x0a;Dateisysteme: ext2/3/4, XFS, Btrfs, NTFS, FAT, HFS+, SquashFS, ISO 9660, UDF · LVM" />
+                               Text="{l:T app.formats}" />
                     <TextBlock Margin="0,16,0,0" HorizontalAlignment="Center" FontSize="12" Foreground="{StaticResource MutedBrush}">
-                        <Run Text="Eine Idee von David Moes &amp; Gerard Grommek · " /><Hyperlink NavigateUri="https://nixschool.com" RequestNavigate="Link_RequestNavigate">NIXschool.com</Hyperlink>
+                        <Run Text="{l:T app.ideaBy}" /><Run Text="David Moes" /><Run Text="{l:T app.and}" /><Run Text="Gerard Grommek · " /><Hyperlink NavigateUri="https://nixschool.com" RequestNavigate="Link_RequestNavigate">NIXschool.com</Hyperlink>
                     </TextBlock>
                 </StackPanel>
             </Border>

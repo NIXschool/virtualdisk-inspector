@@ -32,17 +32,65 @@ VIAddVersionKey "CompanyName" "NIXschool.com"
 !define MUI_ICON "..\src\App\Assets\app.ico"
 !define MUI_UNICON "..\src\App\Assets\app.ico"
 !define MUI_ABORTWARNING
+!define MUI_LANGDLL_REGISTRY_ROOT HKLM
+!define MUI_LANGDLL_REGISTRY_KEY "Software\VirtualDiskInspector"
+!define MUI_LANGDLL_REGISTRY_VALUENAME "InstallerLanguage"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${EXENAME}"
 
 !insertmacro MUI_PAGE_WELCOME
+!insertmacro MUI_PAGE_LICENSE $(DisclaimerFile)
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
-!insertmacro MUI_LANGUAGE "German"
+!define MUI_LANGDLL_ALLLANGUAGES
 !insertmacro MUI_LANGUAGE "English"
+!insertmacro MUI_LANGUAGE "German"
+!insertmacro MUI_LANGUAGE "French"
+!insertmacro MUI_LANGUAGE "Spanish"
+!insertmacro MUI_LANGUAGE "Italian"
+!insertmacro MUI_LANGUAGE "Greek"
+!insertmacro MUI_RESERVEFILE_LANGDLL
+
+LicenseLangString DisclaimerFile ${LANG_ENGLISH} "disclaimer\en.txt"
+LicenseLangString DisclaimerFile ${LANG_GERMAN} "disclaimer\de.txt"
+LicenseLangString DisclaimerFile ${LANG_FRENCH} "disclaimer\fr.txt"
+LicenseLangString DisclaimerFile ${LANG_SPANISH} "disclaimer\es.txt"
+LicenseLangString DisclaimerFile ${LANG_ITALIAN} "disclaimer\it.txt"
+LicenseLangString DisclaimerFile ${LANG_GREEK} "disclaimer\el.txt"
+
+LangString SecMainName ${LANG_ENGLISH} "Program"
+LangString SecMainName ${LANG_GERMAN} "Programm"
+LangString SecMainName ${LANG_FRENCH} "Programme"
+LangString SecMainName ${LANG_SPANISH} "Programa"
+LangString SecMainName ${LANG_ITALIAN} "Programma"
+LangString SecMainName ${LANG_GREEK} "Πρόγραμμα"
+LangString SecAssocName ${LANG_ENGLISH} "Offer in Explorer under “Open with” (.vmdk, .ova, .ovf, .vhd(x), .vdi, .img, .iso …)"
+LangString SecAssocName ${LANG_GERMAN} "Im Explorer unter „Öffnen mit“ anbieten (.vmdk, .ova, .ovf, .vhd(x), .vdi, .img, .iso …)"
+LangString SecAssocName ${LANG_FRENCH} "Proposer dans l'Explorateur sous « Ouvrir avec » (.vmdk, .ova, .ovf, .vhd(x), .vdi, .img, .iso …)"
+LangString SecAssocName ${LANG_SPANISH} "Ofrecer en el Explorador en «Abrir con» (.vmdk, .ova, .ovf, .vhd(x), .vdi, .img, .iso …)"
+LangString SecAssocName ${LANG_ITALIAN} "Proponi in Esplora file in “Apri con” (.vmdk, .ova, .ovf, .vhd(x), .vdi, .img, .iso …)"
+LangString SecAssocName ${LANG_GREEK} "Εμφάνιση στην Εξερεύνηση στο «Άνοιγμα με» (.vmdk, .ova, .ovf, .vhd(x), .vdi, .img, .iso …)"
+LangString SecDesktopName ${LANG_ENGLISH} "Desktop shortcut"
+LangString SecDesktopName ${LANG_GERMAN} "Desktop-Verknüpfung"
+LangString SecDesktopName ${LANG_FRENCH} "Raccourci sur le bureau"
+LangString SecDesktopName ${LANG_SPANISH} "Acceso directo en el escritorio"
+LangString SecDesktopName ${LANG_ITALIAN} "Collegamento sul desktop"
+LangString SecDesktopName ${LANG_GREEK} "Συντόμευση στην επιφάνεια εργασίας"
+LangString UninstallLink ${LANG_ENGLISH} "Uninstall"
+LangString UninstallLink ${LANG_GERMAN} "Deinstallieren"
+LangString UninstallLink ${LANG_FRENCH} "Désinstaller"
+LangString UninstallLink ${LANG_SPANISH} "Desinstalar"
+LangString UninstallLink ${LANG_ITALIAN} "Disinstalla"
+LangString UninstallLink ${LANG_GREEK} "Απεγκατάσταση"
+LangString Need64 ${LANG_ENGLISH} "VirtualDisk Inspector requires 64-bit Windows."
+LangString Need64 ${LANG_GERMAN} "VirtualDisk Inspector benötigt ein 64-Bit-Windows."
+LangString Need64 ${LANG_FRENCH} "VirtualDisk Inspector nécessite Windows 64 bits."
+LangString Need64 ${LANG_SPANISH} "VirtualDisk Inspector requiere Windows de 64 bits."
+LangString Need64 ${LANG_ITALIAN} "VirtualDisk Inspector richiede Windows a 64 bit."
+LangString Need64 ${LANG_GREEK} "Το VirtualDisk Inspector απαιτεί Windows 64 bit."
 
 !macro RegisterExt EXT
   WriteRegBin HKLM "Software\Classes\${EXT}\OpenWithProgids" "${PROGID}" ""
@@ -52,29 +100,32 @@ VIAddVersionKey "CompanyName" "NIXschool.com"
 !macroend
 
 Function .onInit
+  !insertmacro MUI_LANGDLL_DISPLAY
   ${IfNot} ${RunningX64}
-    MessageBox MB_ICONSTOP "VirtualDisk Inspector benötigt ein 64-Bit-Windows."
+    MessageBox MB_ICONSTOP "$(Need64)"
     Abort
   ${EndIf}
   SetRegView 64
 FunctionEnd
 
 Function un.onInit
+  !insertmacro MUI_UNGETLANGUAGE
   SetRegView 64
 FunctionEnd
 
-Section "Programm" SecMain
+Section "$(SecMainName)" SecMain
   SectionIn RO
   SetOutPath "$INSTDIR"
   File "${DIST}\${EXENAME}"
   File "${DIST}\vdinspect.exe"
   File "..\README.md"
   File "..\THIRD-PARTY-NOTICES.md"
+  File "..\DISCLAIMER.md"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
   CreateDirectory "$SMPROGRAMS\${APPNAME}"
   CreateShortcut "$SMPROGRAMS\${APPNAME}\${APPNAME}.lnk" "$INSTDIR\${EXENAME}"
-  CreateShortcut "$SMPROGRAMS\${APPNAME}\Deinstallieren.lnk" "$INSTDIR\Uninstall.exe"
+  CreateShortcut "$SMPROGRAMS\${APPNAME}\$(UninstallLink).lnk" "$INSTDIR\Uninstall.exe"
 
   WriteRegStr HKLM "Software\VirtualDiskInspector" "InstallDir" "$INSTDIR"
   WriteRegStr HKLM "${UNINSTKEY}" "DisplayName" "${APPNAME}"
@@ -91,7 +142,7 @@ Section "Programm" SecMain
   WriteRegDWORD HKLM "${UNINSTKEY}" "NoRepair" 1
 SectionEnd
 
-Section "Im Explorer unter „Öffnen mit“ anbieten (.vmdk, .ova, .ovf, .vhd(x), .vdi, .img, .iso …)" SecAssoc
+Section "$(SecAssocName)" SecAssoc
   WriteRegStr HKLM "Software\Classes\${PROGID}" "" "Virtuelle Festplatte (${APPNAME})"
   WriteRegStr HKLM "Software\Classes\${PROGID}\DefaultIcon" "" '"$INSTDIR\${EXENAME}",0'
   WriteRegStr HKLM "Software\Classes\${PROGID}\shell\open\command" "" '"$INSTDIR\${EXENAME}" "%1"'
@@ -111,7 +162,7 @@ Section "Im Explorer unter „Öffnen mit“ anbieten (.vmdk, .ova, .ovf, .vhd(x
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
 
-Section /o "Desktop-Verknüpfung" SecDesktop
+Section /o "$(SecDesktopName)" SecDesktop
   CreateShortcut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\${EXENAME}"
 SectionEnd
 
@@ -120,10 +171,11 @@ Section "Uninstall"
   Delete "$INSTDIR\vdinspect.exe"
   Delete "$INSTDIR\README.md"
   Delete "$INSTDIR\THIRD-PARTY-NOTICES.md"
+  Delete "$INSTDIR\DISCLAIMER.md"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
   Delete "$SMPROGRAMS\${APPNAME}\${APPNAME}.lnk"
-  Delete "$SMPROGRAMS\${APPNAME}\Deinstallieren.lnk"
+  Delete "$SMPROGRAMS\${APPNAME}\*.lnk"
   RMDir "$SMPROGRAMS\${APPNAME}"
   Delete "$DESKTOP\${APPNAME}.lnk"
 

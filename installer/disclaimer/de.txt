@@ -1,0 +1,5 @@
+﻿VirtualDisk Inspector – Haftungsausschluss
+
+Diese Software wird „wie besehen“ und ohne jede ausdrückliche oder stillschweigende Gewährleistung bereitgestellt, insbesondere ohne Gewähr für Marktgängigkeit, Eignung für einen bestimmten Zweck oder Fehlerfreiheit. Die Nutzung erfolgt auf eigenes Risiko. Soweit gesetzlich zulässig, übernehmen die Autoren (David Moes, Gerard Grommek) und NIXschool.com keinerlei Haftung für Schäden jeglicher Art – insbesondere Datenverlust, Schäden an Systemen oder Dateien, Folgeschäden oder entgangenen Gewinn –, die aus der Nutzung oder der Unmöglichkeit der Nutzung dieser Software entstehen. Arbeiten Sie bei wichtigen Images stets mit Kopien und halten Sie Sicherungen bereit.
+
+© 2026 David Moes & Gerard Grommek · NIXschool.com · info@nixschool.com

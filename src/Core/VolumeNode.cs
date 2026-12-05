@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using DiscUtils;
+using VirtualDiskInspector.Core.Localization;
 
 namespace VirtualDiskInspector.Core;
 
@@ -40,6 +41,9 @@ public sealed class VolumeNode
 
     public bool IsBrowsable => _fs != null;
 
+    /// <summary>LUKS or BitLocker detected.</summary>
+    public bool IsEncrypted { get; private set; }
+
     public bool HasUnixMetadata => _fs is IUnixFileSystem;
 
     public string Identity => _info.Identity;
@@ -59,7 +63,7 @@ public sealed class VolumeNode
                 sb.Append($" „{VolumeLabel}“");
             }
 
-            sb.Append(" · ").Append(FileSystemType ?? "unbekannt");
+            sb.Append(" · ").Append(FileSystemType ?? Loc.T("vol.unknown"));
             sb.Append(" · ").Append(PathUtil.FormatSize(Length));
             return sb.ToString();
         }
@@ -114,13 +118,13 @@ public sealed class VolumeNode
             var head = new byte[4096];
             var n = s.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
             string Ascii(int offset, int len) => n >= offset + len ? Encoding.ASCII.GetString(head, offset, len) : "";
-            if (Ascii(0, 4) == "LUKS" && head[4] == 0xBA && head[5] == 0xBE) return "LUKS (verschlüsselt)";
-            if (Ascii(3, 8) == "-FVE-FS-") return "BitLocker (verschlüsselt)";
+            if (Ascii(0, 4) == "LUKS" && head[4] == 0xBA && head[5] == 0xBE) { IsEncrypted = true; return Loc.T("fs.luks"); }
+            if (Ascii(3, 8) == "-FVE-FS-") { IsEncrypted = true; return Loc.T("fs.bitlocker"); }
             if (Ascii(4086, 10) is "SWAPSPACE2" or "SWAP-SPACE") return "Linux swap";
-            if (Ascii(512, 8) == "LABELONE") return "LVM-PV (Volume-Gruppe unvollständig?)";
-            if (Ascii(3, 4) == "ReFS") return "ReFS (nicht unterstützt)";
-            if (Ascii(0, 4) == "XFSB") return "XFS (Version nicht unterstützt)";
-            if (n >= 0x10 && head.Take(0x10).All(b => b == 0) && head.All(b => b == 0)) return "leer";
+            if (Ascii(512, 8) == "LABELONE") return Loc.T("fs.lvmpv");
+            if (Ascii(3, 4) == "ReFS") return Loc.T("fs.refs");
+            if (Ascii(0, 4) == "XFSB") return Loc.T("fs.xfsOld");
+            if (n >= 0x10 && head.Take(0x10).All(b => b == 0) && head.All(b => b == 0)) return Loc.T("fs.empty");
             return null;
         }
         catch
@@ -135,7 +139,7 @@ public sealed class VolumeNode
         _fs = null;
     }
 
-    private DiscFileSystem Fs => _fs ?? throw new InvalidOperationException("Dieses Volume hat kein lesbares Dateisystem.");
+    private DiscFileSystem Fs => _fs ?? throw new InvalidOperationException(Loc.T("err.noFs"));
 
     /// <summary>Opens the raw volume content (for exporting a whole partition as image).</summary>
     public Stream OpenRawVolume()
@@ -244,10 +248,9 @@ public sealed class VolumeNode
         }
         catch (Exception ex)
         {
-            var msg = ex.Message.Contains("symlink", StringComparison.OrdinalIgnoreCase)
-                ? "Symlink – Ziel nicht auflösbar (zeigt außerhalb dieses Volumes oder auf /proc o. Ä.)"
-                : "Nicht lesbar: " + ex.Message;
-            return new FsEntry { Path = path, Name = name, Error = msg, IsBrokenLink = msg.StartsWith("Symlink", StringComparison.Ordinal) };
+            var broken = ex.Message.Contains("symlink", StringComparison.OrdinalIgnoreCase);
+            var msg = broken ? Loc.T("err.brokenLink") : Loc.T("err.unreadable", ex.Message);
+            return new FsEntry { Path = path, Name = name, Error = msg, IsBrokenLink = broken };
         }
     }
 

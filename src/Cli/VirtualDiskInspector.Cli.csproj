@@ -4,7 +4,6 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>vdinspect</AssemblyName>
     <RootNamespace>VirtualDiskInspector.Cli</RootNamespace>
-    <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Core\VirtualDiskInspector.Core.csproj" />

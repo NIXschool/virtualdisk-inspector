@@ -8,6 +8,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using VirtualDiskInspector.Core;
+using VirtualDiskInspector.Core.Localization;
 
 namespace VirtualDiskInspector.App;
 
@@ -30,23 +31,26 @@ public partial class MainWindow : Window
     private bool _searchMode;
     private int _navVersion;
     private bool _suppressTreeNav;
-    private string _sortKey = "Name";
+    private string _sortKey = "col.name";
     private bool _sortDesc;
     private CancellationTokenSource? _previewCts;
     private CancellationTokenSource? _opCts;
     private Point _dragStart;
     private bool _dragArmed;
+    private bool _searchRunning;
 
     public MainWindow()
     {
         InitializeComponent();
-        foreach (var c in Columns.Columns)
+        string[] keys = ["col.name", "col.size", "col.modified", "col.type", "col.mode", "col.owner"];
+        for (var i = 0; i < Columns.Columns.Count; i++)
         {
-            _columnTitles[c] = (string)c.Header;
+            _columnTitles[Columns.Columns[i]] = keys[i];
         }
 
-        _folderColumn = new GridViewColumn { Header = "Ordner", Width = 260, DisplayMemberBinding = new System.Windows.Data.Binding(nameof(RowItem.FolderText)) };
-        _columnTitles[_folderColumn] = "Ordner";
+        _folderColumn = new GridViewColumn { Header = Loc.T("col.folder"), Width = 260, DisplayMemberBinding = new System.Windows.Data.Binding(nameof(RowItem.FolderText)) };
+        _columnTitles[_folderColumn] = "col.folder";
+        BuildLanguageMenu();
         List.ItemsSource = _items;
         SearchBox.TextChanged += (_, _) => SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         PreviewKeyDown += Window_PreviewKeyDown;
@@ -73,7 +77,7 @@ public partial class MainWindow : Window
                 continue;
             }
 
-            SetStatus($"Öffne {Path.GetFileName(path)} …");
+            SetStatus(Loc.T("open.status", Path.GetFileName(path)));
             Mouse.OverrideCursor = Cursors.AppStarting;
             try
             {
@@ -85,13 +89,13 @@ public partial class MainWindow : Window
                 await NavigateAsync(DefaultLocation(session));
                 if (session.Warnings.Count > 0)
                 {
-                    MessageBox.Show(this, string.Join(Environment.NewLine, session.Warnings), "Hinweise beim Öffnen", MessageBoxButton.OK, MessageBoxImage.Information);
+                    MessageBox.Show(this, string.Join(Environment.NewLine, session.Warnings), Loc.T("open.warnings"), MessageBoxButton.OK, MessageBoxImage.Information);
                 }
             }
             catch (Exception ex)
             {
-                SetStatus("Öffnen fehlgeschlagen.");
-                MessageBox.Show(this, $"{Path.GetFileName(path)} konnte nicht geöffnet werden:\n\n{ex.Message}", "VirtualDisk Inspector", MessageBoxButton.OK, MessageBoxImage.Warning);
+                SetStatus(Loc.T("open.failed"));
+                MessageBox.Show(this, Loc.T("open.failedMsg", Path.GetFileName(path), ex.Message), "VirtualDisk Inspector", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             finally
             {
@@ -133,9 +137,9 @@ public partial class MainWindow : Window
     {
         var dlg = new OpenFileDialog
         {
-            Title = "Virtuelle Festplatte öffnen",
+            Title = Loc.T("open.dialogTitle"),
             Multiselect = true,
-            Filter = "Virtuelle Festplatten|" + string.Join(";", ShellIntegration.ImageExtensions.Select(x => "*" + x)) + "|Alle Dateien|*.*",
+            Filter = Loc.T("open.filter") + "|" + string.Join(";", ShellIntegration.ImageExtensions.Select(x => "*" + x)) + "|" + Loc.T("open.allFiles") + "|*.*",
         };
         if (_settings.LastOpenDir != null && Directory.Exists(_settings.LastOpenDir))
         {
@@ -182,7 +186,7 @@ public partial class MainWindow : Window
     {
         var root = MakeTreeItem(Glyphs.Image, FileKinds.ArchiveBrush, session.DisplayName, new TreeTag(session, null, null), lazy: false);
         root.ToolTip = session.SourcePath + Environment.NewLine + string.Join(Environment.NewLine, session.Disks.Select(d => $"{d.Label} [{d.Format}] {PathUtil.FormatSize(d.Capacity)}"));
-        var closeItem = new MenuItem { Header = "Image schließen" };
+        var closeItem = new MenuItem { Header = Loc.T("menu.closeImage") };
         closeItem.Click += (_, _) => CloseSession(session);
         root.ContextMenu = new ContextMenu { Items = { closeItem } };
 
@@ -202,20 +206,20 @@ public partial class MainWindow : Window
 
         foreach (var vol in session.Volumes)
         {
-            var glyph = vol.IsBrowsable ? Glyphs.Volume : vol.FileSystemType?.Contains("verschl") == true ? Glyphs.Lock : Glyphs.Volume;
+            var glyph = vol.IsEncrypted ? Glyphs.Lock : Glyphs.Volume;
             var parent = vol.DiskLabel != null && diskItems.TryGetValue(vol.DiskLabel, out var dItem) ? dItem : root;
             var item = MakeTreeItem(glyph, vol.IsBrowsable ? FileKinds.VolumeBrush : FileKinds.MutedBrush,
                 parent == root ? vol.Title : vol.ShortTitle, new TreeTag(session, vol, PathUtil.Root), vol.IsBrowsable);
-            item.ToolTip = vol.Error ?? (vol.IsBrowsable ? vol.Identity : $"{vol.FileSystemType ?? "Unbekanntes Dateisystem"} – Inhalt nicht durchsuchbar");
+            item.ToolTip = vol.Error ?? (vol.IsBrowsable ? vol.Identity : Loc.T("tree.notBrowsable", vol.FileSystemType ?? Loc.T("tree.unknownFs")));
             var menu = new ContextMenu();
             if (vol.IsBrowsable)
             {
-                var extractAll = new MenuItem { Header = "Komplettes Volume entpacken…" };
+                var extractAll = new MenuItem { Header = Loc.T("menu.extractVolume") };
                 extractAll.Click += (_, _) => ExtractWholeVolume(vol);
                 menu.Items.Add(extractAll);
             }
 
-            var raw = new MenuItem { Header = "Als Rohabbild (.img) speichern…" };
+            var raw = new MenuItem { Header = Loc.T("menu.exportRaw") };
             raw.Click += (_, _) => ExportRawVolume(vol);
             menu.Items.Add(raw);
             item.ContextMenu = menu;
@@ -266,7 +270,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus("Ordner konnte nicht gelesen werden: " + ex.Message);
+            SetStatus(Loc.T("nav.folderError", ex.Message));
         }
     }
 
@@ -336,7 +340,7 @@ public partial class MainWindow : Window
     {
         if (IsBusy)
         {
-            MessageBox.Show(this, "Bitte zuerst den laufenden Vorgang beenden.", Title);
+            MessageBox.Show(this, Loc.T("busy.finishFirst"), Title);
             return;
         }
 
@@ -365,7 +369,7 @@ public partial class MainWindow : Window
         session.Dispose();
         WelcomePanel.Visibility = _sessions.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateButtons();
-        SetStatus("Bereit");
+        SetStatus(Loc.T("app.ready"));
     }
 
     private static void Purge(Stack<Location> stack, ImageSession session)
@@ -408,8 +412,8 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SetStatus("Fehler: " + ex.Message);
-            MessageBox.Show(this, "Ordner konnte nicht gelesen werden:\n\n" + ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            SetStatus(Loc.T("nav.error", ex.Message));
+            MessageBox.Show(this, Loc.T("nav.folderErrorMsg", ex.Message), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -541,13 +545,13 @@ public partial class MainWindow : Window
                 }
                 else
                 {
-                    SetStatus($"Pfad nicht gefunden: {PathUtil.ToUnix(path)}");
+                    SetStatus(Loc.T("nav.notFound", PathUtil.ToUnix(path)));
                 }
             }
         }
         catch (Exception ex)
         {
-            SetStatus($"Pfad nicht gefunden: {ex.Message}");
+            SetStatus(Loc.T("nav.notFound", ex.Message));
         }
     }
 
@@ -599,12 +603,12 @@ public partial class MainWindow : Window
     {
         Func<RowItem, object> key = _sortKey switch
         {
-            "Größe" => r => r.SortSize,
-            "Geändert" => r => r.SortDate,
-            "Typ" => r => r.TypeText,
-            "Rechte" => r => r.ModeText,
-            "Besitzer" => r => r.OwnerText,
-            "Ordner" => r => r.FolderText,
+            "col.size" => r => r.SortSize,
+            "col.modified" => r => r.SortDate,
+            "col.type" => r => r.TypeText,
+            "col.mode" => r => r.ModeText,
+            "col.owner" => r => r.OwnerText,
+            "col.folder" => r => r.FolderText,
             _ => r => r.Name,
         };
         IComparer<object> cmp = Comparer<object>.Create((a, b) =>
@@ -634,9 +638,10 @@ public partial class MainWindow : Window
 
     private void UpdateSortHeaders()
     {
-        foreach (var (col, title) in _columnTitles)
+        foreach (var (col, key) in _columnTitles)
         {
-            col.Header = title == _sortKey ? $"{title} {(_sortDesc ? "▼" : "▲")}" : title;
+            var title = Loc.T(key);
+            col.Header = key == _sortKey ? $"{title} {(_sortDesc ? "▼" : "▲")}" : title;
         }
     }
 
@@ -648,7 +653,7 @@ public partial class MainWindow : Window
     {
         var rows = SelectedRows();
         UpdateButtons();
-        ExtractButtonText.Text = rows.Count > 0 ? $"Entpacken ({rows.Count})…" : "Entpacken…";
+        ExtractButtonText.Text = rows.Count > 0 ? Loc.T("tb.extractN", rows.Count) : Loc.T("tb.extract");
         if (rows.Count == 0)
         {
             UpdateListStatus();
@@ -657,7 +662,7 @@ public partial class MainWindow : Window
         }
 
         var files = rows.Where(r => r.Entry is { IsDirectory: false }).ToList();
-        SetStatus($"{rows.Count} markiert" + (files.Count > 0 ? $" · {PathUtil.FormatSize(files.Sum(f => f.Entry!.Length))} in {files.Count} Datei(en)" : ""));
+        SetStatus(Loc.T("status.selected", rows.Count) + (files.Count > 0 ? Loc.T("status.selectedFiles", PathUtil.FormatSize(files.Sum(f => f.Entry!.Length)), files.Count) : ""));
         if (rows.Count == 1)
         {
             _ = ShowPreviewAsync(rows[0]);
@@ -672,20 +677,20 @@ public partial class MainWindow : Window
     {
         if (_current == null)
         {
-            SetStatus("Bereit");
+            SetStatus(Loc.T("app.ready"));
             return;
         }
 
         if (_current.Volume == null)
         {
-            SetStatus($"{_current.Session.DisplayName}: {_current.Session.Disks.Count} Disk(s), {_current.Session.Volumes.Count} Volume(s)");
+            SetStatus(Loc.T("status.session", _current.Session.DisplayName, _current.Session.Disks.Count, _current.Session.Volumes.Count));
             return;
         }
 
         var dirs = _items.Count(r => r.IsDirectory);
         var files = _items.Count - dirs;
         var size = _items.Where(r => r.Entry is { IsDirectory: false }).Sum(r => r.Entry!.Length);
-        SetStatus($"{_items.Count} Elemente · {dirs} Ordner · {files} Dateien ({PathUtil.FormatSize(size)})");
+        SetStatus(Loc.T("status.folder", _items.Count, dirs, files, PathUtil.FormatSize(size)));
     }
 
     private void List_MouseDoubleClick(object sender, MouseButtonEventArgs e)
@@ -746,7 +751,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        SetStatus($"Öffne {entry.Name} …");
+        SetStatus(Loc.T("open.status", entry.Name));
         try
         {
             var dir = ShellIntegration.NewTempDir();
@@ -754,7 +759,7 @@ public partial class MainWindow : Window
             var file = Directory.EnumerateFiles(dir).FirstOrDefault();
             if (file == null)
             {
-                throw new IOException("Datei konnte nicht entpackt werden.");
+                throw new IOException(Loc.T("status.extractFailedFile"));
             }
 
             if (withDialog)
@@ -773,11 +778,11 @@ public partial class MainWindow : Window
                 }
             }
 
-            SetStatus($"{entry.Name} geöffnet (temporäre Kopie).");
+            SetStatus(Loc.T("status.opened", entry.Name));
         }
         catch (Exception ex)
         {
-            SetStatus("Öffnen fehlgeschlagen.");
+            SetStatus(Loc.T("open.failed"));
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -822,7 +827,7 @@ public partial class MainWindow : Window
         if (paths.Count > 0)
         {
             Clipboard.SetText(string.Join(Environment.NewLine, paths));
-            SetStatus(paths.Count == 1 ? $"Kopiert: {paths[0]}" : $"{paths.Count} Pfade kopiert.");
+            SetStatus(paths.Count == 1 ? Loc.T("status.copied", paths[0]) : Loc.T("status.copiedN", paths.Count));
         }
     }
 
@@ -863,7 +868,7 @@ public partial class MainWindow : Window
         var vol = CurrentVolume;
         if (vol == null || _current == null)
         {
-            SetStatus("Zum Suchen zuerst ein Volume öffnen.");
+            SetStatus(Loc.T("search.needVolume"));
             return;
         }
 
@@ -880,10 +885,11 @@ public partial class MainWindow : Window
         _items = [];
         List.ItemsSource = _items;
         ClearPreview();
-        SetPreviewHeader(Glyphs.Search, FileKinds.VolumeBrush, $"Suche: {pattern}",
-            $"Rekursiv unter {PathUtil.ToUnix(root)}\n\nTreffer anklicken für Vorschau. Rechtsklick → „Im Ordner anzeigen“ springt zum Fundort.\nEsc oder ↑ beendet die Suche.");
-        var cts = BeginOperation($"Suche „{pattern}“ …");
+        SetPreviewHeader(Glyphs.Search, FileKinds.VolumeBrush, Loc.T("search.title", pattern),
+            Loc.T("search.info", PathUtil.ToUnix(root)));
+        var cts = BeginOperation(Loc.T("search.running", pattern));
         var hits = 0;
+        _searchRunning = true;
         try
         {
             var buffer = new List<FsEntry>();
@@ -910,18 +916,19 @@ public partial class MainWindow : Window
                 }
             }, cts.Token);
             FlushSearch(buffer);
-            SetStatus($"{_items.Count:N0} Treffer für „{pattern}“ unter {PathUtil.ToUnix(root)}" + (hits >= 20000 ? " (abgebrochen bei 20.000)" : ""));
+            SetStatus(Loc.T("search.done", _items.Count, pattern, PathUtil.ToUnix(root)) + (hits >= 20000 ? Loc.T("search.limit") : ""));
         }
         catch (OperationCanceledException)
         {
-            SetStatus($"Suche abgebrochen – {_items.Count} Treffer.");
+            SetStatus(Loc.T("search.cancelled", _items.Count));
         }
         catch (Exception ex)
         {
-            SetStatus("Suche fehlgeschlagen: " + ex.Message);
+            SetStatus(Loc.T("search.failed", ex.Message));
         }
         finally
         {
+            _searchRunning = false;
             EndOperation(cts);
         }
     }
@@ -945,7 +952,7 @@ public partial class MainWindow : Window
             _items.Add(new RowItem(e, true));
         }
 
-        ProgressText.Text = $"{_items.Count:N0} Treffer …";
+        ProgressText.Text = Loc.T("search.progress", _items.Count);
     }
 
     private void EnterSearchMode()
@@ -968,7 +975,7 @@ public partial class MainWindow : Window
 
         _searchMode = false;
         Columns.Columns.Remove(_folderColumn);
-        if (IsBusy && ProgressText.Text.Contains("Treffer"))
+        if (IsBusy && _searchRunning)
         {
             _opCts?.Cancel();
         }
@@ -1032,23 +1039,23 @@ public partial class MainWindow : Window
             var s = _current.Session;
             SetPreviewHeader(Glyphs.Image, FileKinds.ArchiveBrush, s.DisplayName,
                 $"{s.SourcePath}\n\n" + string.Join("\n", s.Disks.Select(d => $"Disk: {d.Label}  [{d.Format}]  {PathUtil.FormatSize(d.Capacity)}")) +
-                $"\n\n{s.Volumes.Count} Volume(s) – Doppelklick zum Öffnen.");
+                "\n\n" + Loc.T("pv.sessionInfo", s.Volumes.Count));
             return;
         }
 
         var v = _current.Volume;
         SetPreviewHeader(Glyphs.Folder, FileKinds.FolderBrush, PathUtil.IsRoot(_current.Path) ? v.Title : PathUtil.GetName(_current.Path),
-            $"Pfad: {PathUtil.ToUnix(_current.Path)}\nVolume: {v.Title}\n\nDatei anklicken für Vorschau, Doppelklick zum Öffnen.\nMarkieren und „Entpacken“ oder in den Explorer ziehen.");
+            Loc.T("pv.folderInfo", PathUtil.ToUnix(_current.Path), v.Title));
     }
 
     private void ShowVolumePreview(VolumeNode v)
     {
         ClearPreview();
         SetPreviewHeader(v.IsBrowsable ? Glyphs.Volume : Glyphs.Lock, v.IsBrowsable ? FileKinds.VolumeBrush : FileKinds.MutedBrush, v.Title,
-            $"Typ: {v.Kind}\nDateisystem: {v.FileSystemType ?? "unbekannt"}\nGröße: {PathUtil.FormatSize(v.Length)} ({v.Length:N0} Bytes)" +
-            (v.VolumeLabel is { Length: > 0 } l ? $"\nBezeichnung: {l}" : "") + $"\nKennung: {v.Identity}" +
-            (v.Error != null ? $"\n\nFehler: {v.Error}" : "") +
-            (v.IsBrowsable ? "" : "\n\nDer Inhalt kann nicht durchsucht werden. Über das Kontextmenü im Baum lässt sich das Volume als Rohabbild (.img) speichern."));
+            Loc.T("pv.volType", v.Kind) + "\n" + Loc.T("pv.volFs", v.FileSystemType ?? Loc.T("vol.unknown")) + "\n" + Loc.T("pv.size", PathUtil.FormatSize(v.Length), v.Length) +
+            (v.VolumeLabel is { Length: > 0 } l ? "\n" + Loc.T("pv.label", l) : "") + "\n" + Loc.T("pv.identity", v.Identity) +
+            (v.Error != null ? "\n\n" + Loc.T("pv.error", v.Error) : "") +
+            (v.IsBrowsable ? "" : "\n\n" + Loc.T("pv.notBrowsable")));
     }
 
     private void ShowMultiPreview(List<RowItem> rows)
@@ -1056,8 +1063,8 @@ public partial class MainWindow : Window
         ClearPreview();
         var files = rows.Where(r => r.Entry is { IsDirectory: false }).ToList();
         var dirs = rows.Count(r => r.IsDirectory);
-        SetPreviewHeader(Glyphs.Extract, FileKinds.ImageBrush, $"{rows.Count} Elemente markiert",
-            $"{dirs} Ordner, {files.Count} Dateien ({PathUtil.FormatSize(files.Sum(f => f.Entry!.Length))} ohne Ordnerinhalte)\n\n„Entpacken“ oder in den Explorer ziehen.");
+        SetPreviewHeader(Glyphs.Extract, FileKinds.ImageBrush, Loc.T("pv.multiTitle", rows.Count),
+            Loc.T("pv.multiInfo", dirs, files.Count, PathUtil.FormatSize(files.Sum(f => f.Entry!.Length))));
         PreviewButtons.Visibility = Visibility.Collapsed;
     }
 
@@ -1079,13 +1086,13 @@ public partial class MainWindow : Window
 
         if (entry.Error != null || entry.IsSpecial)
         {
-            ShowContent(PreviewKind.Message, entry.Error ?? "Gerätedatei / FIFO / Socket – hat keinen Inhalt.");
+            ShowContent(PreviewKind.Message, entry.Error ?? Loc.T("pv.special"));
             return;
         }
 
         if (entry.IsDirectory)
         {
-            ShowContent(PreviewKind.Message, "Ordner – Doppelklick zum Öffnen.");
+            ShowContent(PreviewKind.Message, Loc.T("pv.folder"));
             if (vol != null)
             {
                 try
@@ -1093,7 +1100,7 @@ public partial class MainWindow : Window
                     var children = await Task.Run(() => vol.List(entry.Path), cts.Token);
                     if (cts.IsCancellationRequested) return;
                     var d = children.Count(c => c.IsDirectory);
-                    PreviewInfo.Text += $"\nInhalt: {d} Ordner, {children.Count - d} Dateien";
+                    PreviewInfo.Text += "\n" + Loc.T("pv.folderContent", d, children.Count - d);
                 }
                 catch
                 {
@@ -1112,7 +1119,7 @@ public partial class MainWindow : Window
         try
         {
             await Task.Delay(90, cts.Token); // debounce fast arrow-key scrolling
-            ShowContent(PreviewKind.Message, "Lade Vorschau …");
+            ShowContent(PreviewKind.Message, Loc.T("pv.loading"));
             var result = await Task.Run(() => PreviewBuilder.Build(vol, entry, cts.Token), cts.Token);
             if (cts.IsCancellationRequested)
             {
@@ -1149,31 +1156,31 @@ public partial class MainWindow : Window
         {
             if (!cts.IsCancellationRequested)
             {
-                ShowContent(PreviewKind.Message, "Vorschau nicht möglich: " + ex.Message);
+                ShowContent(PreviewKind.Message, Loc.T("pv.failed", ex.Message));
             }
         }
     }
 
     private static string BuildInfo(FsEntry e, RowItem row)
     {
-        var lines = new List<string> { $"Typ: {row.TypeText}" };
+        var lines = new List<string> { Loc.T("pv.type", row.TypeText) };
         if (!e.IsDirectory && e.Error == null)
         {
-            lines.Add($"Größe: {PathUtil.FormatSize(e.Length)} ({e.Length:N0} Bytes)");
+            lines.Add(Loc.T("pv.size", PathUtil.FormatSize(e.Length), e.Length));
         }
 
         if (e.ModifiedUtc is { } m)
         {
-            lines.Add($"Geändert: {m.ToLocalTime():dd.MM.yyyy HH:mm:ss}");
+            lines.Add(Loc.T("pv.modified", m.ToLocalTime().ToString("G")));
         }
 
         if (e.Mode is { } mode)
         {
-            lines.Add($"Rechte: {e.ModeString}  ({Convert.ToString(mode & 0xFFF, 8).PadLeft(4, '0')})");
-            lines.Add($"Besitzer: {e.OwnerString}  (UID {e.Uid}, GID {e.Gid})");
+            lines.Add(Loc.T("pv.mode", e.ModeString, Convert.ToString(mode & 0xFFF, 8).PadLeft(4, '0')));
+            lines.Add(Loc.T("pv.owner", e.OwnerString, e.Uid, e.Gid));
         }
 
-        lines.Add($"Pfad: {e.UnixPath}");
+        lines.Add(Loc.T("pv.path", e.UnixPath));
         return string.Join("\n", lines);
     }
 
@@ -1183,7 +1190,7 @@ public partial class MainWindow : Window
     {
         if (_current == null || IsBusy)
         {
-            if (IsBusy) SetStatus("Es läuft bereits ein Vorgang.");
+            if (IsBusy) SetStatus(Loc.T("busy.running"));
             return;
         }
 
@@ -1206,7 +1213,7 @@ public partial class MainWindow : Window
         if (rows.Count > 0)
         {
             items = SelectedEntries();
-            summary = items.Count == 1 ? $"„{items[0].Name}“ entpacken" : $"{items.Count} Elemente entpacken";
+            summary = items.Count == 1 ? Loc.T("ex.one", items[0].Name) : Loc.T("ex.many", items.Count);
         }
         else if (PathUtil.IsRoot(_current.Path))
         {
@@ -1216,7 +1223,7 @@ public partial class MainWindow : Window
         else
         {
             items = [vol.Stat(_current.Path)];
-            summary = $"Ordner „{items[0].Name}“ entpacken";
+            summary = Loc.T("ex.folder", items[0].Name);
         }
 
         if (items.Count == 0)
@@ -1241,7 +1248,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        ShowExtractDialog(vol, items, $"Komplettes Volume entpacken", vol.Title);
+        ShowExtractDialog(vol, items, Loc.T("ex.volume"), vol.Title);
     }
 
     private void ShowExtractDialog(VolumeNode vol, List<FsEntry> items, string summary, string? sourceOverride)
@@ -1252,7 +1259,7 @@ public partial class MainWindow : Window
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "VirtualDisk Inspector");
         var defaultTarget = _settings.LastExtractDir is { } l2 && Directory.Exists(l2) ? l2 : Path.Combine(defaultRoot, NameMapper.Sanitize(baseName));
         var source = sourceOverride ?? string.Join(", ", items.Take(5).Select(i => i.UnixPath)) + (items.Count > 5 ? $" … (+{items.Count - 5})" : "");
-        var dlg = new ExtractWindow(_settings, summary, $"Aus {vol.Session.DisplayName}: {source}", items[0].UnixPath, defaultTarget) { Owner = this };
+        var dlg = new ExtractWindow(_settings, summary, Loc.T("ex.from", vol.Session.DisplayName, source), items[0].UnixPath, defaultTarget) { Owner = this };
         if (dlg.ShowDialog() != true)
         {
             return;
@@ -1269,22 +1276,22 @@ public partial class MainWindow : Window
 
     private async Task RunExtractionAsync(VolumeNode vol, List<FsEntry> items, string target, ExtractOptions options, bool openAfter)
     {
-        var cts = BeginOperation("Analysiere …");
+        var cts = BeginOperation(Loc.T("ex.analyzing"));
         var progress = new Progress<ExtractProgress>(p =>
         {
-            if (p.Phase == "Analysiere")
+            if (p.Phase == ExtractPhase.Analyze)
             {
                 ProgressBar.IsIndeterminate = true;
-                ProgressText.Text = $"Analysiere … {p.FilesTotal:N0} Dateien, {PathUtil.FormatSize(p.BytesTotal)}";
+                ProgressText.Text = Loc.T("ex.analyzingN", p.FilesTotal, PathUtil.FormatSize(p.BytesTotal));
                 return;
             }
 
             ProgressBar.IsIndeterminate = false;
             ProgressBar.Value = p.BytesTotal > 0 ? p.BytesDone * 1000.0 / p.BytesTotal : p.FilesTotal > 0 ? p.FilesDone * 1000.0 / p.FilesTotal : 0;
-            ProgressText.Text = $"{p.FilesDone:N0}/{p.FilesTotal:N0} Dateien · {PathUtil.FormatSize(p.BytesDone)} von {PathUtil.FormatSize(p.BytesTotal)}";
+            ProgressText.Text = Loc.T("ex.progress", p.FilesDone, p.FilesTotal, PathUtil.FormatSize(p.BytesDone), PathUtil.FormatSize(p.BytesTotal));
             if (p.CurrentPath != null)
             {
-                StatusText.Text = "Entpacke " + p.CurrentPath;
+                StatusText.Text = Loc.T("ex.current", p.CurrentPath);
             }
         });
 
@@ -1292,7 +1299,7 @@ public partial class MainWindow : Window
         {
             var result = await Task.Run(() => new Extractor(vol, options).Extract(items, target, progress, cts.Token), cts.Token);
             EndOperation(cts);
-            SetStatus($"Fertig: {result.Files:N0} Dateien ({PathUtil.FormatSize(result.Bytes)}) nach {target} entpackt in {result.Duration:mm\\:ss}.");
+            SetStatus(Loc.T("ex.done", result.Files, PathUtil.FormatSize(result.Bytes), target, result.Duration.ToString(@"mm\:ss")));
             ShowExtractResult(result, target);
             if (openAfter)
             {
@@ -1302,12 +1309,12 @@ public partial class MainWindow : Window
         catch (OperationCanceledException)
         {
             EndOperation(cts);
-            SetStatus("Entpacken abgebrochen.");
+            SetStatus(Loc.T("ex.cancelled"));
         }
         catch (Exception ex)
         {
             EndOperation(cts);
-            SetStatus("Entpacken fehlgeschlagen.");
+            SetStatus(Loc.T("ex.failed"));
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -1320,10 +1327,10 @@ public partial class MainWindow : Window
             return;
         }
 
-        var report = $"Ziel: {target}\n{result.BuildReport()}";
+        var report = Loc.T("rep.target", target) + "\n" + result.BuildReport();
         var win = new Window
         {
-            Title = result.Errors.Count > 0 ? $"Entpacken abgeschlossen – {result.Errors.Count} Fehler" : "Entpacken abgeschlossen",
+            Title = result.Errors.Count > 0 ? Loc.T("ex.finishedErrors", result.Errors.Count) : Loc.T("ex.finished"),
             Owner = this,
             Width = 820,
             Height = 520,
@@ -1347,9 +1354,9 @@ public partial class MainWindow : Window
         if (IsBusy) return;
         var dlg = new SaveFileDialog
         {
-            Title = "Volume als Rohabbild speichern",
+            Title = Loc.T("raw.title"),
             FileName = NameMapper.Sanitize($"{Path.GetFileNameWithoutExtension(vol.Session.DisplayName)}-{vol.Kind}.img"),
-            Filter = "Rohabbild (*.img)|*.img|Alle Dateien|*.*",
+            Filter = Loc.T("raw.filter") + "|" + Loc.T("open.allFiles") + "|*.*",
         };
         if (dlg.ShowDialog(this) != true)
         {
@@ -1361,12 +1368,12 @@ public partial class MainWindow : Window
 
     private async Task RunRawExportAsync(VolumeNode vol, string file)
     {
-        var cts = BeginOperation("Exportiere Volume …");
+        var cts = BeginOperation(Loc.T("raw.running"));
         var progress = new Progress<long>(done =>
         {
             ProgressBar.IsIndeterminate = false;
             ProgressBar.Value = vol.Length > 0 ? done * 1000.0 / vol.Length : 0;
-            ProgressText.Text = $"{PathUtil.FormatSize(done)} von {PathUtil.FormatSize(vol.Length)}";
+            ProgressText.Text = Loc.T("raw.progress", PathUtil.FormatSize(done), PathUtil.FormatSize(vol.Length));
         });
         try
         {
@@ -1390,16 +1397,16 @@ public partial class MainWindow : Window
                     }
                 }
             }, cts.Token);
-            SetStatus($"Volume gespeichert: {file}");
+            SetStatus(Loc.T("raw.saved", file));
         }
         catch (OperationCanceledException)
         {
             try { File.Delete(file); } catch { /* best effort */ }
-            SetStatus("Export abgebrochen.");
+            SetStatus(Loc.T("raw.cancelled"));
         }
         catch (Exception ex)
         {
-            SetStatus("Export fehlgeschlagen.");
+            SetStatus(Loc.T("raw.failed"));
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
@@ -1497,7 +1504,7 @@ public partial class MainWindow : Window
             if (files > DragFileLimit || bytes > DragByteLimit)
             {
                 MessageBox.Show(this,
-                    $"Die Auswahl ist für Drag & Drop zu groß (über {PathUtil.FormatSize(DragByteLimit)} bzw. {DragFileLimit:N0} Dateien).\n\nBitte „Entpacken…“ verwenden – das zeigt den Fortschritt an und kann abgebrochen werden.",
+                    Loc.T("drag.tooBig", PathUtil.FormatSize(DragByteLimit), DragFileLimit),
                     Title, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
@@ -1507,14 +1514,14 @@ public partial class MainWindow : Window
         Mouse.OverrideCursor = Cursors.Wait;
         try
         {
-            SetStatus($"Bereite {files:N0} Datei(en) für Drag & Drop vor …");
+            SetStatus(Loc.T("drag.preparing", files));
             var dir = ShellIntegration.NewTempDir();
             new Extractor(vol).Extract(items, dir);
             paths = Directory.EnumerateFileSystemEntries(dir).ToArray();
         }
         catch (Exception ex)
         {
-            SetStatus("Drag & Drop fehlgeschlagen: " + ex.Message);
+            SetStatus(Loc.T("drag.failed", ex.Message));
             return;
         }
         finally
@@ -1524,7 +1531,7 @@ public partial class MainWindow : Window
 
         var data = new DataObject(DataFormats.FileDrop, paths);
         var result = DragDrop.DoDragDrop(List, data, DragDropEffects.Copy);
-        SetStatus(result == DragDropEffects.None ? "Drag & Drop abgebrochen." : $"{items.Count} Element(e) kopiert.");
+        SetStatus(result == DragDropEffects.None ? Loc.T("drag.cancelled") : Loc.T("drag.copied", items.Count));
     }
 
     // ───────────────────────────── Menu / misc ─────────────────────────────
@@ -1536,14 +1543,54 @@ public partial class MainWindow : Window
         MainMenu.IsOpen = true;
     }
 
+    private void BuildLanguageMenu()
+    {
+        LanguageMenu.Items.Clear();
+        AddLanguageItem(null, Loc.T("menu.languageAuto"));
+        LanguageMenu.Items.Add(new Separator());
+        for (var i = 0; i < Loc.Languages.Length; i++)
+        {
+            AddLanguageItem(Loc.Languages[i], Loc.NativeNames[i]);
+        }
+    }
+
+    private void AddLanguageItem(string? code, string header)
+    {
+        var item = new MenuItem { Header = header, IsCheckable = true, IsChecked = string.Equals(_settings.Language ?? "", code ?? "", StringComparison.OrdinalIgnoreCase) };
+        item.Click += (_, _) => ChangeLanguage(code);
+        LanguageMenu.Items.Add(item);
+    }
+
+    /// <summary>Stores the language and offers a restart (open images are reopened).</summary>
+    private void ChangeLanguage(string? code)
+    {
+        var changed = Loc.Resolve(code) != Loc.Language;
+        _settings.Language = code;
+        _settings.Save();
+        BuildLanguageMenu();
+        if (!changed)
+        {
+            return;
+        }
+
+        var target = Loc.Resolve(code);
+        if (MessageBox.Show(this, Loc.TIn(target, "lang.restart"), "VirtualDisk Inspector", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        var args = string.Join(" ", _sessions.Select(s => $"\"{s.SourcePath}\""));
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!, args) { UseShellExecute = false });
+        Application.Current.Shutdown();
+    }
+
     private void RegisterOpenWith_Click(object sender, RoutedEventArgs e)
     {
         try
         {
             ShellIntegration.RegisterOpenWith();
             MessageBox.Show(this,
-                "VirtualDisk Inspector steht jetzt bei " + string.Join(", ", ShellIntegration.ImageExtensions) +
-                " im Rechtsklick-Menü unter „Öffnen mit“ zur Verfügung.\n\nAls Standardprogramm festlegen: Rechtsklick → Öffnen mit → Andere App auswählen → „Immer diese App verwenden“.\n\nHinweis: Die Eintragung verweist auf den aktuellen Speicherort der EXE.",
+                Loc.T("shell.registered", string.Join(", ", ShellIntegration.ImageExtensions)),
                 Title, MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
@@ -1557,7 +1604,7 @@ public partial class MainWindow : Window
         try
         {
             ShellIntegration.UnregisterOpenWith();
-            SetStatus("Eintrag aus „Öffnen mit“ entfernt.");
+            SetStatus(Loc.T("shell.unregistered"));
         }
         catch (Exception ex)
         {

@@ -14,6 +14,12 @@ preview files and extract single files or whole directory trees – without star
 
 Not supported: QCOW2 (convert with `qemu-img convert -O vmdk`), encrypted volumes.
 
+## Languages
+
+English, Deutsch, Français, Español, Italiano, Ελληνικά – follows the Windows display language automatically;
+change it in the GUI via `…` → *Language* (restart), or pass `--lang de|en|fr|es|it|el` to either executable.
+Translations live in `src/Core/Localization/Strings.cs` (one row per text, one column per language).
+
 ## GUI (`VirtualDiskInspector.exe`)
 
 - Drag an image onto the window, use *Öffnen*, or pass it on the command line.
@@ -52,3 +58,7 @@ Test hook: `VirtualDiskInspector.exe --screenshot out.png <image> [--nav /path] 
 An idea by David Moes & Gerard Grommek · [NIXschool.com](https://nixschool.com) · info@nixschool.com
 
 Third-party components and licenses: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) (also in the app: *Info & Lizenzen*, F1).
+
+## Disclaimer
+
+Provided “as is” without any warranty; use at your own risk. To the extent permitted by law, the authors and NIXschool.com accept no liability for any damage, including data loss. See [DISCLAIMER.md](DISCLAIMER.md) (EN/DE/FR/ES/IT/EL; also shown in the app and the installer).

@@ -1,8 +1,10 @@
 namespace VirtualDiskInspector.App;
 
 /// <summary>One bundled third-party component with its license text (shown in the About window).</summary>
-internal sealed record ThirdPartyComponent(string Name, string Version, string License, string Copyright, string Url, string Purpose)
+internal sealed record ThirdPartyComponent(string Name, string Version, string License, string Copyright, string Url, string PurposeKey)
 {
+    public string Purpose => VirtualDiskInspector.Core.Localization.Loc.T(PurposeKey);
+
     /// <summary>License text with paragraphs reflowed, so it wraps nicely in the text box.</summary>
     public string LicenseText => Reflow(License switch
     {
@@ -23,19 +25,19 @@ internal static class Licenses
     [
         new("DiscUtils (LTRData fork)", "1.0.92", "MIT",
             "Copyright (c) 2008-2011 Kenneth Bell, Copyright (c) 2014 Quamotion, Copyright (c) LordMike, Copyright (c) Olof Lagerkvist, LTR Data",
-            "https://github.com/LTRData/DiscUtils", "Disk-Formate, LVM und Dateisysteme"),
+            "https://github.com/LTRData/DiscUtils", "tp.discutils"),
         new("LTRData.Extensions", "1.0.24", "MIT", "Copyright (c) 2011 - 2026, Olof Lagerkvist, LTR Data",
-            "https://github.com/LTRData/Library", "Hilfsbibliothek von DiscUtils"),
+            "https://github.com/LTRData/Library", "tp.ltrdata"),
         new("AvalonEdit", "6.3.1.120", "MIT", "Copyright (c) 2000-2025 AlphaSierraPapa for the SharpDevelop Team",
-            "https://github.com/icsharpcode/AvalonEdit", "Textvorschau mit Syntax-Hervorhebung"),
+            "https://github.com/icsharpcode/AvalonEdit", "tp.avalonedit"),
         new("ZstdSharp", "0.9.1", "MIT", "Copyright (c) Oleg Stepanischev 2026",
-            "https://github.com/oleg-st/ZstdSharp", "Zstandard-Dekompression (Btrfs, SquashFS)"),
+            "https://github.com/oleg-st/ZstdSharp", "tp.zstd"),
         new("lzo.net", "0.0.6", "MIT", "Copyright (c) 2017 Bianco Veigel",
-            "https://github.com/zivillian/lzo.net", "LZO-Dekompression (Btrfs, SquashFS)"),
+            "https://github.com/zivillian/lzo.net", "tp.lzo"),
         new("LzfseSharp", "2.0.0", "BSD-3-Clause", "Copyright (c) 2015-2016, Apple Inc. All rights reserved. C# port by Erik White, 2026",
-            "https://github.com/Erik-White/LzfseSharp", "LZFSE-Dekompression (DMG)"),
+            "https://github.com/Erik-White/LzfseSharp", "tp.lzfse"),
         new(".NET Runtime und WPF", "10.0", "MIT", "Copyright (c) .NET Foundation and Contributors",
-            "https://github.com/dotnet/runtime", "Laufzeitumgebung und Oberfläche (inkl. Fluent-Design)"),
+            "https://github.com/dotnet/runtime", "tp.dotnet"),
     ];
 
     public static string Mit(string copyright) => $"""

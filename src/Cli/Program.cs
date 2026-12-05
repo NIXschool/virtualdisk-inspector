@@ -1,22 +1,19 @@
 using System.Diagnostics;
 using VirtualDiskInspector.Core;
+using VirtualDiskInspector.Core.Localization;
 
 // vdinspect – command line front end of VirtualDisk Inspector (also used for automated tests).
-const string Usage = """
-VirtualDisk Inspector – Kommandozeile
 
-  vdinspect info    <image>
-  vdinspect ls      <image> <vol> [pfad]
-  vdinspect cat     <image> <vol> <pfad>
-  vdinspect find    <image> <vol> <muster> [pfad]
-  vdinspect extract <image> <vol> <pfad>... -o <ziel> [--full-path] [--skip|--rename]
-  vdinspect export-volume <image> <vol> <ziel.img>
-
-  <vol>  Volume-Nummer aus 'info' (1, 2, ...)
-  pfade  Unix-Schreibweise, z. B. /etc/nginx
-""";
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
+var langIndex = Array.IndexOf(args, "--lang");
+Loc.Init(langIndex >= 0 && langIndex + 1 < args.Length ? args[langIndex + 1] : null);
+if (langIndex >= 0)
+{
+    args = args.Where((_, i) => i != langIndex && i != langIndex + 1).ToArray();
+}
+
+var Usage = Loc.T("cli.usage");
 
 if (args.Length < 2)
 {
@@ -39,12 +36,12 @@ try
             for (var i = 0; i < session.Volumes.Count; i++)
             {
                 var v = session.Volumes[i];
-                Console.WriteLine($"  [{i + 1}] {v.Title}{(v.IsBrowsable ? "" : "  (nicht durchsuchbar)")}{(v.Error != null ? "  FEHLER: " + v.Error : "")}");
+                Console.WriteLine($"  [{i + 1}] {v.Title}{(v.IsBrowsable ? "" : "  " + Loc.T("cli.notBrowsable"))}{(v.Error != null ? "  " + Loc.T("cli.error", v.Error) : "")}");
             }
 
             foreach (var w in session.Warnings)
             {
-                Console.WriteLine("  Hinweis: " + w);
+                Console.WriteLine("  " + Loc.T("cli.note", w));
             }
 
             return 0;
@@ -81,7 +78,7 @@ try
                 n++;
             }
 
-            Console.Error.WriteLine($"{n} Treffer");
+            Console.Error.WriteLine(Loc.T("cli.hits", n));
             return 0;
         }
 
@@ -96,16 +93,17 @@ try
             var oi = Array.IndexOf(args, "-o");
             if (oi < 0 || oi + 1 >= args.Length)
             {
-                throw new ArgumentException("Ziel fehlt (-o <ziel>).");
+                throw new ArgumentException(Loc.T("cli.noTarget"));
             }
 
             var sources = args.Skip(3).Take(oi - 3).Where(a => !a.StartsWith("--")).Select(a => vol.Stat(PathUtil.FromUnix(a))).ToList();
             var lastLine = Stopwatch.StartNew();
             var progress = new SyncProgress(p =>
             {
-                if (lastLine.ElapsedMilliseconds < 1000 && p.Phase != "Fertig") return;
+                if (lastLine.ElapsedMilliseconds < 1000 && p.Phase != ExtractPhase.Done) return;
                 lastLine.Restart();
-                Console.Error.WriteLine($"{p.Phase}: {p.FilesDone}/{p.FilesTotal} Dateien, {PathUtil.FormatSize(p.BytesDone)}/{PathUtil.FormatSize(p.BytesTotal)}");
+                var phase = Loc.T(p.Phase switch { ExtractPhase.Analyze => "phase.analyze", ExtractPhase.Extract => "phase.extract", _ => "phase.done" });
+                Console.Error.WriteLine(Loc.T("cli.progress", phase, p.FilesDone, p.FilesTotal, PathUtil.FormatSize(p.BytesDone), PathUtil.FormatSize(p.BytesTotal)));
             });
             var result = new Extractor(vol, opts).Extract(sources, args[oi + 1], progress);
             Console.WriteLine(result.BuildReport());
@@ -118,7 +116,7 @@ try
             using var src = vol.OpenRawVolume();
             using var dst = File.Create(args[3]);
             src.CopyTo(dst, 1 << 20);
-            Console.WriteLine($"{PathUtil.FormatSize(dst.Length)} geschrieben.");
+            Console.WriteLine(Loc.T("cli.written", PathUtil.FormatSize(dst.Length)));
             return 0;
         }
 
@@ -129,7 +127,7 @@ try
 }
 catch (Exception ex)
 {
-    Console.Error.WriteLine("Fehler: " + ex.Message);
+    Console.Error.WriteLine(Loc.T("cli.fail", ex.Message));
     return 3;
 }
 
@@ -137,13 +135,13 @@ static VolumeNode GetVolume(ImageSession session, string[] args, int index)
 {
     if (args.Length <= index || !int.TryParse(args[index], out var n) || n < 1 || n > session.Volumes.Count)
     {
-        throw new ArgumentException($"Ungültige Volume-Nummer. Verfügbar: 1..{session.Volumes.Count}");
+        throw new ArgumentException(Loc.T("cli.badVolume", session.Volumes.Count));
     }
 
     var vol = session.Volumes[n - 1];
     if (!vol.IsBrowsable)
     {
-        throw new InvalidOperationException($"Volume {n} hat kein lesbares Dateisystem ({vol.FileSystemType ?? "unbekannt"}).");
+        throw new InvalidOperationException(Loc.T("cli.volNoFs", n, vol.FileSystemType ?? Loc.T("vol.unknown")));
     }
 
     return vol;

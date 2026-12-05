@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Threading;
+using VirtualDiskInspector.Core.Localization;
 
 namespace VirtualDiskInspector.App;
 
@@ -9,6 +10,8 @@ public partial class App : Application
     {
         base.OnStartup(e);
         DispatcherUnhandledException += OnUnhandledException;
+        var langArg = Array.IndexOf(e.Args, "--lang");
+        Loc.Init(langArg >= 0 && langArg + 1 < e.Args.Length ? e.Args[langArg + 1] : AppSettings.Load().Language);
 
         var args = e.Args;
         var window = new MainWindow();
@@ -38,7 +41,7 @@ public partial class App : Application
         }
 
         window.Show();
-        var files = args.Where(a => !a.StartsWith("--", StringComparison.Ordinal)).ToList();
+        var files = args.Where((a, i) => !a.StartsWith("--", StringComparison.Ordinal) && (i == 0 || args[i - 1] != "--lang")).ToList();
         if (files.Count > 0)
         {
             await window.OpenImagesAsync(files);
@@ -53,7 +56,7 @@ public partial class App : Application
 
     private void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        MessageBox.Show(MainWindow, "Unerwarteter Fehler:\n\n" + e.Exception.Message, "VirtualDisk Inspector", MessageBoxButton.OK, MessageBoxImage.Error);
+        MessageBox.Show(MainWindow, Loc.T("app.unexpected", e.Exception.Message), "VirtualDisk Inspector", MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;
     }
 }

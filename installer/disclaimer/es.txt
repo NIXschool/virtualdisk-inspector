@@ -1,0 +1,5 @@
+﻿VirtualDisk Inspector – Exención de responsabilidad
+
+Este software se proporciona «tal cual», sin garantía expresa ni implícita de ningún tipo, incluidas, entre otras, las garantías de comerciabilidad, idoneidad para un fin determinado o ausencia de defectos. El uso es bajo su propia responsabilidad. En la medida en que lo permita la ley, los autores (David Moes, Gerard Grommek) y NIXschool.com no asumen ninguna responsabilidad por daños de ningún tipo –en particular pérdida de datos, daños en sistemas o archivos, daños indirectos o lucro cesante– derivados del uso o de la imposibilidad de usar este software. Trabaje siempre con copias de las imágenes importantes y mantenga copias de seguridad.
+
+© 2026 David Moes & Gerard Grommek · NIXschool.com · info@nixschool.com

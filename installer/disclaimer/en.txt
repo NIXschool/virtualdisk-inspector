@@ -1,0 +1,5 @@
+﻿VirtualDisk Inspector – Disclaimer
+
+This software is provided “as is”, without any express or implied warranty, including but not limited to warranties of merchantability, fitness for a particular purpose or freedom from defects. Use is at your own risk. To the extent permitted by law, the authors (David Moes, Gerard Grommek) and NIXschool.com accept no liability for any damage of any kind – in particular data loss, damage to systems or files, consequential damage or loss of profit – arising from the use or inability to use this software. Always work on copies of important images and keep backups.
+
+© 2026 David Moes & Gerard Grommek · NIXschool.com · info@nixschool.com

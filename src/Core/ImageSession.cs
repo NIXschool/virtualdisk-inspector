@@ -2,6 +2,7 @@ using System.Text;
 using System.Xml.Linq;
 using DiscUtils;
 using DiscUtils.Streams;
+using VirtualDiskInspector.Core.Localization;
 
 namespace VirtualDiskInspector.Core;
 
@@ -73,7 +74,7 @@ public sealed class ImageSession : IDisposable
         if (_disks.Count == 0)
         {
             var details = Warnings.Count > 0 ? Environment.NewLine + string.Join(Environment.NewLine, Warnings) : "";
-            throw new InvalidDataException("Keine lesbare virtuelle Festplatte gefunden." + details);
+            throw new InvalidDataException(Loc.T("err.noDisk") + details);
         }
 
         BuildVolumes();
@@ -85,7 +86,7 @@ public sealed class ImageSession : IDisposable
         _owned.Add(fs);
         if (!TarReader.LooksLikeTar(fs))
         {
-            throw new InvalidDataException("Die OVA-Datei ist kein gültiges tar-Archiv.");
+            throw new InvalidDataException(Loc.T("err.ovaNotTar"));
         }
 
         LoadTar(fs);
@@ -98,7 +99,7 @@ public sealed class ImageSession : IDisposable
             var name = Path.GetFileName(entry.Name);
             if (entry.DataOffset + entry.Size > fs.Length)
             {
-                Warnings.Add($"{name}: Archiv ist abgeschnitten (nur {PathUtil.FormatSize(Math.Max(0, fs.Length - entry.DataOffset))} von {PathUtil.FormatSize(entry.Size)} vorhanden) – Download unvollständig?");
+                Warnings.Add(Loc.T("warn.truncated", name, PathUtil.FormatSize(Math.Max(0, fs.Length - entry.DataOffset)), PathUtil.FormatSize(entry.Size)));
                 continue;
             }
 
@@ -133,7 +134,7 @@ public sealed class ImageSession : IDisposable
             var file = Path.Combine(dir, href!);
             if (!File.Exists(file))
             {
-                Warnings.Add($"In der OVF referenzierte Datei fehlt: {href}");
+                Warnings.Add(Loc.T("warn.ovfMissing", href));
                 continue;
             }
 
@@ -164,7 +165,7 @@ public sealed class ImageSession : IDisposable
             }
             catch (Exception ex) when (ext != ".vmdk")
             {
-                Warnings.Add($"{Path.GetFileName(file)}: {ex.Message} – versuche Formaterkennung.");
+                Warnings.Add(Loc.T("warn.tryDetect", Path.GetFileName(file), ex.Message));
             }
         }
 
@@ -228,7 +229,7 @@ public sealed class ImageSession : IDisposable
 
         if (sig.StartsWith("QFI", StringComparison.Ordinal))
         {
-            throw new NotSupportedException($"{Path.GetFileName(name)}: QCOW2 wird nicht unterstützt – bitte vorher mit qemu-img konvertieren.");
+            throw new NotSupportedException(Loc.T("err.qcow", Path.GetFileName(name)));
         }
 
         return new DiscUtils.Raw.Disk(s, Ownership.None);
@@ -258,7 +259,7 @@ public sealed class ImageSession : IDisposable
             var partitionNo = 0;
             foreach (var lv in new VolumeManager(_disks[i]).GetLogicalVolumes().Where(v => v.PhysicalVolume != null))
             {
-                var kind = lv.PhysicalVolume!.VolumeType == PhysicalVolumeType.EntireDisk ? "Ganze Disk" : $"Partition {++partitionNo}";
+                var kind = lv.PhysicalVolume!.VolumeType == PhysicalVolumeType.EntireDisk ? Loc.T("vol.wholeDisk") : Loc.T("vol.partition", ++partitionNo);
                 AddVolume(lv, kind, _disks.Count > 1 ? Disks[i].Label : null);
             }
         }
@@ -271,7 +272,7 @@ public sealed class ImageSession : IDisposable
 
         foreach (var lv in combined.GetLogicalVolumes().Where(v => v.PhysicalVolume == null))
         {
-            AddVolume(lv, "LVM-Volume", null);
+            AddVolume(lv, Loc.T("vol.lvm"), null);
         }
     }
 

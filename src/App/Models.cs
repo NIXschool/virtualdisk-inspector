@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Windows.Media;
 using VirtualDiskInspector.Core;
+using VirtualDiskInspector.Core.Localization;
 
 namespace VirtualDiskInspector.App;
 
@@ -62,27 +63,27 @@ internal static class FileKinds
 
     public static (string Glyph, Brush Brush, string Type) Classify(FsEntry e)
     {
-        if (e.IsBrokenLink) return (Glyphs.Link, Brushes.IndianRed, "Symlink (defekt)");
-        if (e.Error != null) return (Glyphs.Warning, Brushes.IndianRed, "Fehler");
-        if (e.IsDirectory) return (Glyphs.Folder, FolderBrush, "Ordner");
+        if (e.IsBrokenLink) return (Glyphs.Link, Brushes.IndianRed, Loc.T("type.brokenLink"));
+        if (e.Error != null) return (Glyphs.Warning, Brushes.IndianRed, Loc.T("type.error"));
+        if (e.IsDirectory) return (Glyphs.Folder, FolderBrush, Loc.T("type.folder"));
         if (e.IsSpecial) return (Glyphs.Device, MutedBrush, e.UnixType switch
         {
-            DiscUtils.UnixFileType.Character => "Zeichengerät",
-            DiscUtils.UnixFileType.Block => "Blockgerät",
-            DiscUtils.UnixFileType.Fifo => "FIFO",
-            _ => "Socket",
+            DiscUtils.UnixFileType.Character => Loc.T("type.char"),
+            DiscUtils.UnixFileType.Block => Loc.T("type.block"),
+            DiscUtils.UnixFileType.Fifo => Loc.T("type.fifo"),
+            _ => Loc.T("type.socket"),
         });
 
         var ext = e.Extension;
-        if (Images.Contains(ext)) return (Glyphs.Picture, ImageBrush, "Bild");
-        if (Archives.Contains(ext)) return (Glyphs.Archive, ArchiveBrush, "Archiv");
-        if (Code.Contains(ext)) return (Glyphs.Code, CodeBrush, ext.TrimStart('.').ToUpperInvariant() + "-Datei");
-        if (Text.Contains(ext)) return (Glyphs.Text, TextBrush, ext.TrimStart('.').ToUpperInvariant() + "-Datei");
-        if (Audio.Contains(ext)) return (Glyphs.Music, MediaBrush, "Audio");
-        if (Video.Contains(ext)) return (Glyphs.Video, MediaBrush, "Video");
+        if (Images.Contains(ext)) return (Glyphs.Picture, ImageBrush, Loc.T("type.image"));
+        if (Archives.Contains(ext)) return (Glyphs.Archive, ArchiveBrush, Loc.T("type.archive"));
+        if (Code.Contains(ext)) return (Glyphs.Code, CodeBrush, Loc.T("type.extFile", ext.TrimStart('.').ToUpperInvariant()));
+        if (Text.Contains(ext)) return (Glyphs.Text, TextBrush, Loc.T("type.extFile", ext.TrimStart('.').ToUpperInvariant()));
+        if (Audio.Contains(ext)) return (Glyphs.Music, MediaBrush, Loc.T("type.audio"));
+        if (Video.Contains(ext)) return (Glyphs.Video, MediaBrush, Loc.T("type.video"));
         if (ext == ".pdf") return (Glyphs.Pdf, ArchiveBrush, "PDF");
-        if (Exe.Contains(ext)) return (Glyphs.Exe, MutedBrush, "Programm/Bibliothek");
-        return (Glyphs.File, MutedBrush, ext.Length > 1 ? ext.TrimStart('.').ToUpperInvariant() + "-Datei" : "Datei");
+        if (Exe.Contains(ext)) return (Glyphs.Exe, MutedBrush, Loc.T("type.exe"));
+        return (Glyphs.File, MutedBrush, ext.Length > 1 ? Loc.T("type.extFile", ext.TrimStart('.').ToUpperInvariant()) : Loc.T("type.file"));
     }
 
     private static SolidColorBrush Freeze(string hex)
@@ -111,7 +112,7 @@ internal sealed class RowItem
         (Glyph, GlyphBrush, TypeText) = FileKinds.Classify(entry);
         Name = entry.Name;
         SizeText = entry.IsDirectory || entry.Error != null ? "" : PathUtil.FormatSize(entry.Length);
-        DateText = entry.ModifiedUtc is { } d ? d.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "";
+        DateText = entry.ModifiedUtc is { } d ? d.ToLocalTime().ToString("g") : "";
         ModeText = entry.ModeString;
         OwnerText = entry.OwnerString;
         FolderText = showFolder ? PathUtil.ToUnix(PathUtil.GetParent(entry.Path)) : "";
@@ -121,11 +122,11 @@ internal sealed class RowItem
     public RowItem(VolumeNode volume)
     {
         Volume = volume;
-        Glyph = volume.IsBrowsable ? Glyphs.Volume : (volume.FileSystemType?.Contains("verschl") == true ? Glyphs.Lock : Glyphs.Volume);
+        Glyph = volume.IsEncrypted ? Glyphs.Lock : Glyphs.Volume;
         GlyphBrush = volume.IsBrowsable ? FileKinds.VolumeBrush : FileKinds.MutedBrush;
         Name = volume.Title;
         SizeText = PathUtil.FormatSize(volume.Length);
-        TypeText = volume.IsBrowsable ? "Volume" : "Volume (nicht lesbar)";
+        TypeText = volume.IsBrowsable ? Loc.T("type.volume") : Loc.T("type.volumeUnreadable");
         DateText = ModeText = OwnerText = FolderText = "";
         ToolTip = volume.Error ?? volume.Identity;
     }
@@ -178,6 +179,9 @@ internal sealed class AppSettings
     public bool OpenFolderAfterExtract { get; set; } = true;
 
     public string? LastOpenDir { get; set; }
+
+    /// <summary>UI language code (en, de, fr, es, it, el) or null for the Windows language.</summary>
+    public string? Language { get; set; }
 
     public static AppSettings Load()
     {
