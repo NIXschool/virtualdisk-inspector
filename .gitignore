@@ -4,3 +4,4 @@ dist/
 tests/
 *.user
 .vs/
+.release.env
