@@ -50,6 +50,8 @@ public partial class MainWindow : Window
         List.ItemsSource = _items;
         SearchBox.TextChanged += (_, _) => SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         PreviewKeyDown += Window_PreviewKeyDown;
+        PreviewMouseUp += Window_PreviewMouseUp;
+        PreviewMouseDown += (_, e) => e.Handled |= e.ChangedButton is MouseButton.XButton1 or MouseButton.XButton2;
         Closing += Window_Closing;
         UpdateSortHeaders();
     }
@@ -549,6 +551,31 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// Mouse back/forward buttons: back follows the history (last jump), or goes one folder up when there is none.
+    /// </summary>
+    private void Window_PreviewMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton == MouseButton.XButton1)
+        {
+            if (_searchMode || _back.Count == 0)
+            {
+                GoUp();
+            }
+            else
+            {
+                GoBack();
+            }
+
+            e.Handled = true;
+        }
+        else if (e.ChangedButton == MouseButton.XButton2)
+        {
+            GoForward();
+            e.Handled = true;
+        }
+    }
+
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         var mods = Keyboard.Modifiers;
@@ -559,6 +586,9 @@ public partial class MainWindow : Window
         else if (mods == ModifierKeys.Control && key == Key.F) { SearchBox.Focus(); SearchBox.SelectAll(); e.Handled = true; }
         else if (mods == ModifierKeys.Control && key == Key.L) { PathBox.Focus(); PathBox.SelectAll(); e.Handled = true; }
         else if (mods == ModifierKeys.Control && key == Key.E) { Extract_Click(this, new RoutedEventArgs()); e.Handled = true; }
+        else if (key == Key.BrowserBack) { if (_back.Count > 0) GoBack(); else GoUp(); e.Handled = true; }
+        else if (key == Key.BrowserForward) { GoForward(); e.Handled = true; }
+        else if (key == Key.F1) { About_Click(this, new RoutedEventArgs()); e.Handled = true; }
         else if (key == Key.F5 && _current != null) { _ = NavigateAsync(_current, addHistory: false); e.Handled = true; }
         else if (key == Key.Escape && IsBusy) { _opCts?.Cancel(); e.Handled = true; }
     }
@@ -1535,13 +1565,20 @@ public partial class MainWindow : Window
         }
     }
 
-    private void About_Click(object sender, RoutedEventArgs e)
+    private void About_Click(object sender, RoutedEventArgs e) => new AboutWindow { Owner = this }.ShowDialog();
+
+    private void Link_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
     {
-        var version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3);
-        MessageBox.Show(this,
-            $"VirtualDisk Inspector {version}\n\nVirtuelle Festplatten öffnen, durchsuchen und Dateien entpacken – nur lesend, das Image wird nie verändert.\n\n" +
-            "Basiert auf DiscUtils (MIT-Lizenz) und AvalonEdit (MIT-Lizenz).",
-            "Über", MessageBoxButton.OK, MessageBoxImage.Information);
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+        }
+        catch
+        {
+            // no browser configured
+        }
+
+        e.Handled = true;
     }
 
     private void SetStatus(string text) => StatusText.Text = text;
@@ -1572,8 +1609,25 @@ public partial class MainWindow : Window
     // ───────────────────────────── Automated screenshot (for testing) ─────────────────────────────
 
     /// <summary>Opens an image, navigates, selects an entry, waits for the preview and saves the window as PNG.</summary>
-    internal async Task RunScreenshotAsync(string output, string image, string? nav, string? select, string? search)
+    internal async Task RunScreenshotAsync(string output, string? image, string? nav, string? select, string? search, bool about = false)
     {
+        if (about)
+        {
+            var win = new AboutWindow { Owner = this, WindowStartupLocation = WindowStartupLocation.Manual, Left = -30000, Top = 0, ShowActivated = false };
+            win.Show();
+            await Task.Delay(1200);
+            SaveElement((FrameworkElement)win.Content, win, output);
+            win.Close();
+            return;
+        }
+
+        if (image == null)
+        {
+            await Task.Delay(1200);
+            SaveElement((FrameworkElement)Content, this, output);
+            return;
+        }
+
         await OpenImagesAsync([image]);
         if (_current != null && nav != null)
         {
@@ -1588,9 +1642,13 @@ public partial class MainWindow : Window
         }
 
         await Task.Delay(1500);
-        UpdateLayout();
-        var root = (FrameworkElement)Content;
-        var dpi = VisualTreeHelper.GetDpi(this);
+        SaveElement((FrameworkElement)Content, this, output);
+    }
+
+    private static void SaveElement(FrameworkElement root, Window owner, string output)
+    {
+        owner.UpdateLayout();
+        var dpi = VisualTreeHelper.GetDpi(owner);
         var bmp = new RenderTargetBitmap((int)(root.ActualWidth * dpi.DpiScaleX), (int)(root.ActualHeight * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
         var bg = new DrawingVisual();
         using (var dc = bg.RenderOpen())

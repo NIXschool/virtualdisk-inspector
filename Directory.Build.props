@@ -3,10 +3,11 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
+    <Authors>David Moes, Gerard Grommek</Authors>
     <Product>VirtualDisk Inspector</Product>
-    <Company>VirtualDisk Inspector</Company>
-    <Copyright>2026</Copyright>
+    <Company>NIXschool.com</Company>
+    <Copyright>© 2026 David Moes &amp; Gerard Grommek · NIXschool.com</Copyright>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <SatelliteResourceLanguages>en;de</SatelliteResourceLanguages>
   </PropertyGroup>

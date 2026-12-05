@@ -19,6 +19,7 @@ Not supported: QCOW2 (convert with `qemu-img convert -O vmdk`), encrypted volume
 - Drag an image onto the window, use *Öffnen*, or pass it on the command line.
 - Tree (image → disk → volume → folders), file list with Unix permissions/owner (names from the image's `/etc/passwd`).
 - Preview: images, text/config/code with syntax highlighting, `.gz` text (e.g. rotated logs, man pages), hex view for binaries.
+- Mouse back/forward buttons (and Alt+←/→) navigate the history; back goes one folder up when there is no history.
 - Double-click opens a temporary copy with the associated Windows program.
 - Extract selection / folder / whole volume: optional full source path, overwrite/skip/rename, progress + cancel, report of renamed/skipped entries.
 - Drag & drop into Explorer (up to 500 MB / 5,000 files; larger selections via *Entpacken*).
@@ -48,4 +49,6 @@ single-file executables into `dist/` – no .NET installation needed on the targ
 Structure: `src/Core` (DiscUtils wrapper, extraction; cross-platform), `src/Cli`, `src/App` (WPF, Fluent theme, AvalonEdit).
 Test hook: `VirtualDiskInspector.exe --screenshot out.png <image> [--nav /path] [--select name] [--search pattern]`.
 
-Third-party: [DiscUtils (LTRData fork)](https://github.com/LTRData/DiscUtils) – MIT, [AvalonEdit](https://github.com/icsharpcode/AvalonEdit) – MIT.
+An idea by David Moes & Gerard Grommek · [NIXschool.com](https://nixschool.com) · info@nixschool.com
+
+Third-party components and licenses: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) (also in the app: *Info & Lizenzen*, F1).

@@ -15,7 +15,7 @@ public partial class App : Application
         MainWindow = window;
 
         // Test hook: VirtualDiskInspector.exe --screenshot out.png image [--nav /path] [--select name] [--search pattern]
-        if (args.Length >= 3 && args[0] == "--screenshot")
+        if (args.Length >= 2 && args[0] == "--screenshot")
         {
             window.WindowStartupLocation = WindowStartupLocation.Manual;
             window.Left = -30000;
@@ -25,7 +25,8 @@ public partial class App : Application
             window.Show();
             try
             {
-                await window.RunScreenshotAsync(args[1], args[2], Arg(args, "--nav"), Arg(args, "--select"), Arg(args, "--search"));
+                var image = args.Length > 2 && !args[2].StartsWith("--", StringComparison.Ordinal) ? args[2] : null;
+                await window.RunScreenshotAsync(args[1], image, Arg(args, "--nav"), Arg(args, "--select"), Arg(args, "--search"), args.Contains("--about"));
             }
             catch (Exception ex)
             {

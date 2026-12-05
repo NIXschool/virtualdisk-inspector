@@ -15,5 +15,6 @@
     <ProjectReference Include="..\Core\VirtualDiskInspector.Core.csproj" />
     <EmbeddedResource Include="Assets\Config.xshd" LogicalName="Config.xshd" />
     <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\logo.png" />
   </ItemGroup>
 </Project>

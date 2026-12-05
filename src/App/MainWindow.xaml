@@ -45,6 +45,9 @@
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                    <Button Style="{StaticResource IconButton}" Click="About_Click" ToolTip="Info &amp; Lizenzen (F1)">
+                        <TextBlock Style="{StaticResource Glyph}" Text="&#xE946;" />
+                    </Button>
                     <Button Style="{StaticResource IconButton}" Click="Menu_Click" ToolTip="Weitere Optionen">
                         <TextBlock Style="{StaticResource Glyph}" Text="&#xE712;" />
                         <Button.ContextMenu>
@@ -54,7 +57,7 @@
                                 <Separator />
                                 <MenuItem Header="Alle Images schließen" Click="CloseAll_Click" />
                                 <Separator />
-                                <MenuItem Header="Über VirtualDisk Inspector" Click="About_Click" />
+                                <MenuItem Header="Info &amp; Lizenzen…" Click="About_Click" InputGestureText="F1" />
                             </ContextMenu>
                         </Button.ContextMenu>
                     </Button>
@@ -250,7 +253,7 @@
             <!-- Empty state -->
             <Border x:Name="WelcomePanel" Background="White">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="560">
-                    <Image Source="pack://application:,,,/Assets/app.ico" Width="96" Height="96" Margin="0,0,0,18" />
+                    <Image Source="pack://application:,,,/Assets/logo.png" Width="128" Height="128" Margin="0,0,0,14" RenderOptions.BitmapScalingMode="HighQuality" />
                     <TextBlock Text="VirtualDisk Inspector" FontSize="26" FontWeight="SemiBold" HorizontalAlignment="Center" />
                     <TextBlock Margin="0,10,0,0" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="14"
                                Text="Virtuelle Festplatten durchsuchen, Dateien ansehen und entpacken – ohne VM zu starten." />
@@ -261,8 +264,11 @@
                             <Button Margin="0,12,0,0" HorizontalAlignment="Center" Padding="18,6" Click="Open_Click" Content="Image öffnen…" />
                         </StackPanel>
                     </Border>
-                    <TextBlock Margin="0,20,0,0" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="12" LineHeight="19"
+                    <TextBlock Margin="0,20,0,0" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="12" LineHeight="19" x:Name="FormatsText"
                                Text="Formate: VMDK (auch streamOptimized), OVA, OVF, VHD, VHDX, VDI, IMG/RAW, ISO, DMG, XVA&#x0a;Dateisysteme: ext2/3/4, XFS, Btrfs, NTFS, FAT, HFS+, SquashFS, ISO 9660, UDF · LVM" />
+                    <TextBlock Margin="0,16,0,0" HorizontalAlignment="Center" FontSize="12" Foreground="{StaticResource MutedBrush}">
+                        <Run Text="Eine Idee von David Moes &amp; Gerard Grommek · " /><Hyperlink NavigateUri="https://nixschool.com" RequestNavigate="Link_RequestNavigate">NIXschool.com</Hyperlink>
+                    </TextBlock>
                 </StackPanel>
             </Border>
         </Grid>
