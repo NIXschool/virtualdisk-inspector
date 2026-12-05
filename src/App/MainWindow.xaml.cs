@@ -9,6 +9,7 @@ using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using VirtualDiskInspector.Core;
 using VirtualDiskInspector.Core.Localization;
+using PreviewKind = VirtualDiskInspector.Core.Preview.PreviewKind;
 
 namespace VirtualDiskInspector.App;
 

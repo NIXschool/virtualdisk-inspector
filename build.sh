@@ -4,6 +4,7 @@
 #   VirtualDiskInspector-<ver>-portable.exe                   – portable GUI (copy of the above)
 #   vdinspect-<ver>-win-x64.exe                               – portable CLI
 #   VirtualDiskInspector-<ver>-setup.exe                      – installer (Program Files, start menu, "Open with")
+#   Linux (installer/linux/build-linux.sh): .tar.gz, .deb, AppImage (if appimagetool is installed), CLI
 set -euo pipefail
 cd "$(dirname "$0")"
 export PATH="$HOME/.dotnet:$PATH" DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1
@@ -18,5 +19,6 @@ if command -v makensis >/dev/null; then
 else
   echo "makensis not found – installer skipped" >&2
 fi
-(cd dist && sha256sum VirtualDiskInspector-"$VERSION"-*.exe vdinspect-"$VERSION"-*.exe > "SHA256SUMS-$VERSION.txt")
+installer/linux/build-linux.sh
+(cd dist && sha256sum $(ls VirtualDiskInspector-"$VERSION"-* vdinspect-"$VERSION"-* virtualdisk-inspector_"$VERSION"_* 2>/dev/null) > "SHA256SUMS-$VERSION.txt")
 echo "Version $VERSION built:"; ls -la dist

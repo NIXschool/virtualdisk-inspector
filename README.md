@@ -1,6 +1,6 @@
 # VirtualDisk Inspector
 
-Read-only explorer for virtual disk images on Windows: open an image, browse its file systems,
+Read-only explorer for virtual disk images on **Windows and Linux**: open an image, browse its file systems,
 preview files and extract single files or whole directory trees – without starting a VM.
 
 ## Supported
@@ -20,7 +20,19 @@ English, Deutsch, Français, Español, Italiano, Ελληνικά – follows th
 change it in the GUI via `…` → *Language* (restart), or pass `--lang de|en|fr|es|it|el` to either executable.
 Translations live in `src/Core/Localization/Strings.cs` (one row per text, one column per language).
 
-## GUI (`VirtualDiskInspector.exe`)
+## Downloads
+
+| Platform | File | Notes |
+|---|---|---|
+| Windows 10/11 x64 | `VirtualDiskInspector-<ver>-setup.exe` | installer (Program Files, start menu, “Open with”) |
+| Windows 10/11 x64 | `VirtualDiskInspector-<ver>-portable.exe` | single EXE, no installation |
+| Linux x64 | `virtualdisk-inspector_<ver>_amd64.deb` | Debian/Ubuntu: `sudo apt install ./virtualdisk-inspector_<ver>_amd64.deb` |
+| Linux x64 | `VirtualDiskInspector-<ver>-linux-x64.tar.gz` | portable; `./install.sh` (user) or `sudo ./install.sh --system` |
+| both | `vdinspect-<ver>-win-x64.exe` / `vdinspect-<ver>-linux-x64` | command line tool |
+
+All builds are self-contained – no .NET installation required. Linux needs X11/XWayland, fontconfig and ICU (present on every desktop distribution).
+
+## GUI (`VirtualDiskInspector.exe` / `virtualdisk-inspector`)
 
 - Drag an image onto the window, use *Öffnen*, or pass it on the command line.
 - Tree (image → disk → volume → folders), file list with Unix permissions/owner (names from the image's `/etc/passwd`).
@@ -28,13 +40,13 @@ Translations live in `src/Core/Localization/Strings.cs` (one row per text, one c
 - Mouse back/forward buttons (and Alt+←/→) navigate the history; back goes one folder up when there is no history.
 - Double-click opens a temporary copy with the associated Windows program.
 - Extract selection / folder / whole volume: optional full source path, overwrite/skip/rename, progress + cancel, report of renamed/skipped entries.
-- Drag & drop into Explorer (up to 500 MB / 5,000 files; larger selections via *Entpacken*).
+- Drag & drop into Explorer (Windows; up to 500 MB / 5,000 files; larger selections via *Extract*).
 - Recursive search with wildcards, raw export of a volume as `.img`.
-- Menu `…` → register in Explorer's *Open with* (per user, no admin rights).
+- Menu `…` → register in Explorer's *Open with* (Windows) or in the application menu with MIME types (Linux), per user.
 
 Extraction details: symlinks are resolved (cycles detected via inodes), broken links and device files are skipped and listed,
 names invalid on Windows (`: * ? " < > |`, trailing dots, `CON`, …) and case collisions (`Makefile`/`makefile`) are renamed,
-long paths are supported, modification times are preserved. The image is never written to.
+long paths are supported, modification times are preserved. On Linux, original names are kept and the Unix permission bits (rwx, without setuid/setgid) are applied. The image is never written to.
 
 ## CLI (`vdinspect.exe`)
 
@@ -49,11 +61,14 @@ vdinspect export-volume <image> <vol> <target.img>
 
 ## Build
 
-Requires the .NET 10 SDK (Linux/WSL or Windows). `./build.sh` publishes both tools as self-contained
-single-file executables into `dist/` – no .NET installation needed on the target machine.
+Requires the .NET 10 SDK on Linux/WSL, plus `makensis` (NSIS) for the Windows installer and `dpkg-deb` for the .deb;
+an AppImage is produced additionally when `appimagetool` is installed. `./build.sh` writes all artefacts and
+`SHA256SUMS-<ver>.txt` to `dist/`; `./release.sh [forgejo|github]` publishes them.
 
-Structure: `src/Core` (DiscUtils wrapper, extraction; cross-platform), `src/Cli`, `src/App` (WPF, Fluent theme, AvalonEdit).
-Test hook: `VirtualDiskInspector.exe --screenshot out.png <image> [--nav /path] [--select name] [--search pattern]`.
+Structure: `src/Core` (DiscUtils wrapper, extraction, preview logic, localization; cross-platform), `src/Cli`,
+`src/App` (Windows: WPF, Fluent theme, AvalonEdit), `src/Desktop` (Linux: Avalonia, AvaloniaEdit),
+`installer/` (NSIS script, Linux packaging, icon generator).
+Test hook (both GUIs): `--screenshot out.png <image> [--nav /path] [--select name] [--search pattern] [--about] [--lang xx]`; on Linux run it with `xvfb-run`.
 
 An idea by David Moes & Gerard Grommek · [NIXschool.com](https://nixschool.com) · info@nixschool.com
 

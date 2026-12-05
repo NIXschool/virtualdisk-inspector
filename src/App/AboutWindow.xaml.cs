@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Navigation;
+using VirtualDiskInspector.Core.About;
 using VirtualDiskInspector.Core.Localization;
 
 namespace VirtualDiskInspector.App;
@@ -14,7 +15,7 @@ public partial class AboutWindow : Window
         var version = typeof(AboutWindow).Assembly.GetName().Version?.ToString(3) ?? "?";
         VersionText.Text = Loc.T("about.version", version, Environment.Version.ToString(2));
         CopyrightText.Text = $"© {DateTime.Now.Year} David Moes & Gerard Grommek · NIXschool.com";
-        ComponentList.ItemsSource = Licenses.Components;
+        ComponentList.ItemsSource = Licenses.Shared.Concat(Licenses.Windows).ToList();
         ComponentList.SelectedIndex = 0;
     }
 

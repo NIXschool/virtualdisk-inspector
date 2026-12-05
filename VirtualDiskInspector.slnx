@@ -9,4 +9,7 @@
   <Folder Name="/src/Core/">
     <Project Path="src/Core/VirtualDiskInspector.Core.csproj" />
   </Folder>
+  <Folder Name="/src/Desktop/">
+    <Project Path="src/Desktop/VirtualDiskInspector.Desktop.csproj" />
+  </Folder>
 </Solution>

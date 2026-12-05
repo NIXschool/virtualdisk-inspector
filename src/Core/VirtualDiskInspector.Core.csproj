@@ -26,4 +26,7 @@
     <PackageReference Include="LTRData.DiscUtils.Udf" Version="1.0.92" />
     <PackageReference Include="LTRData.DiscUtils.Swap" Version="1.0.92" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\Config.xshd" LogicalName="Config.xshd" />
+  </ItemGroup>
 </Project>

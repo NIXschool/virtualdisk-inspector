@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=VirtualDisk Inspector
+GenericName=Virtual disk browser
+GenericName[de]=Virtuelle-Festplatten-Browser
+Comment=Browse virtual disks, view files and extract them – without starting a VM
+Comment[de]=Virtuelle Festplatten durchsuchen, Dateien ansehen und entpacken – ohne VM zu starten
+Comment[fr]=Parcourez des disques virtuels, affichez et extrayez des fichiers – sans démarrer de VM
+Comment[es]=Explore discos virtuales, visualice y extraiga archivos sin iniciar ninguna máquina virtual
+Comment[it]=Esplora dischi virtuali, visualizza ed estrai file – senza avviare una VM
+Comment[el]=Περιηγηθείτε σε εικονικούς δίσκους, δείτε και εξαγάγετε αρχεία – χωρίς να ξεκινήσετε VM
+Exec=virtualdisk-inspector %F
+Icon=virtualdisk-inspector
+Terminal=false
+Categories=System;Utility;FileTools;
+MimeType=application/x-virtualbox-vmdk;application/x-virtualbox-vdi;application/x-virtualbox-vhd;application/x-virtualbox-vhdx;application/x-virtualbox-ova;application/x-virtualbox-ovf;application/x-raw-disk-image;application/x-cd-image;application/x-apple-diskimage;application/x-vmdk;application/x-ovf;
+Keywords=vmdk;ova;ovf;vhd;vhdx;vdi;disk;image;virtual;extract;
+StartupWMClass=virtualdisk-inspector

@@ -12,7 +12,19 @@ The application bundles the following third-party components (full license texts
 | [ZstdSharp](https://github.com/oleg-st/ZstdSharp) | 0.9.1 | MIT | (c) Oleg Stepanischev | Zstandard decompression |
 | [lzo.net](https://github.com/zivillian/lzo.net) | 0.0.6 | MIT | (c) 2017 Bianco Veigel | LZO decompression |
 | [LzfseSharp](https://github.com/Erik-White/LzfseSharp) | 2.0.0 | BSD-3-Clause | (c) 2015-2016 Apple Inc.; C# port by Erik White | LZFSE decompression (DMG) |
-| [.NET runtime / WPF](https://github.com/dotnet) | 10.0 | MIT | (c) .NET Foundation and Contributors | runtime and UI |
+| [.NET runtime / WPF](https://github.com/dotnet) | 10.0 | MIT | (c) .NET Foundation and Contributors | runtime and UI (Windows) |
+
+Additionally in the Linux build:
+
+| Component | Version | License | Copyright | Used for |
+|---|---|---|---|---|
+| [Avalonia](https://github.com/AvaloniaUI/Avalonia) | 11.3 | MIT | (c) AvaloniaUI OÜ and contributors | cross-platform UI |
+| [Avalonia.Controls.DataGrid](https://github.com/AvaloniaUI/Avalonia.Controls.DataGrid) | 11.3 | MIT | (c) AvaloniaUI OÜ and contributors | file list |
+| [AvaloniaEdit](https://github.com/AvaloniaUI/AvaloniaEdit) | 11.4 | MIT | (c) AvaloniaUI OÜ, AlphaSierraPapa and contributors | text preview |
+| [SkiaSharp / HarfBuzzSharp](https://github.com/mono/SkiaSharp) | 3.x / 8.x | MIT | (c) Xamarin Inc., Microsoft Corporation | rendering |
+| [Tmds.DBus](https://github.com/tmds/Tmds.DBus) | 0.x | MIT | (c) Tom Deseyn | desktop integration |
+| [Inter](https://github.com/rsms/inter) (font) | 4.x | OFL-1.1 | (c) The Inter Project Authors | UI font |
+| [.NET runtime](https://github.com/dotnet/runtime) | 10.0 | MIT | (c) .NET Foundation and Contributors | runtime |
 
 The installer is built with [NSIS](https://nsis.sourceforge.io) (zlib/libpng license); NSIS is not part of the installed application.
-Icons in the UI use the Segoe Fluent Icons / Segoe MDL2 Assets fonts that ship with Windows (not redistributed).
+Icons: Windows uses the Segoe Fluent Icons / Segoe MDL2 Assets fonts that ship with Windows (not redistributed); the Linux build uses own vector icons.

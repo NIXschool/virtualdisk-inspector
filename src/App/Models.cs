@@ -38,52 +38,26 @@ internal static class Glyphs
 
 internal static class FileKinds
 {
-    public static readonly HashSet<string> Images = new(StringComparer.OrdinalIgnoreCase)
-        { ".png", ".jpg", ".jpeg", ".jfif", ".gif", ".bmp", ".tif", ".tiff", ".ico", ".webp", ".heic", ".avif", ".jxr", ".wdp" };
-
-    public static readonly HashSet<string> Archives = new(StringComparer.OrdinalIgnoreCase)
-        { ".gz", ".tgz", ".zip", ".tar", ".bz2", ".xz", ".zst", ".7z", ".rar", ".deb", ".rpm", ".jar", ".war" };
-
-    public static readonly HashSet<string> Code = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".sh", ".bash", ".zsh", ".py", ".php", ".js", ".mjs", ".ts", ".json", ".xml", ".html", ".htm", ".css", ".scss",
-        ".conf", ".cfg", ".ini", ".yml", ".yaml", ".toml", ".service", ".timer", ".socket", ".rules", ".pl", ".rb",
-        ".c", ".h", ".cpp", ".hpp", ".cs", ".java", ".go", ".rs", ".sql", ".lua", ".env", ".properties", ".ps1", ".bat", ".cmd",
-        ".vue", ".jsx", ".tsx", ".twig", ".tpl", ".htaccess", ".svg",
-    };
-
-    public static readonly HashSet<string> Text = new(StringComparer.OrdinalIgnoreCase)
-        { ".txt", ".log", ".md", ".csv", ".tsv", ".list", ".pem", ".crt", ".key", ".pub", ".asc", ".rst", ".nfo", ".diff", ".patch" };
-
-    public static readonly HashSet<string> Audio = new(StringComparer.OrdinalIgnoreCase) { ".mp3", ".wav", ".ogg", ".flac", ".m4a", ".aac", ".opus" };
-
-    public static readonly HashSet<string> Video = new(StringComparer.OrdinalIgnoreCase) { ".mp4", ".mkv", ".avi", ".mov", ".webm", ".wmv", ".m4v" };
-
-    public static readonly HashSet<string> Exe = new(StringComparer.OrdinalIgnoreCase) { ".exe", ".dll", ".so", ".bin", ".msi", ".ko" };
-
+    /// <summary>Glyph, colour and localized type text for an entry (classification itself lives in Core).</summary>
     public static (string Glyph, Brush Brush, string Type) Classify(FsEntry e)
     {
-        if (e.IsBrokenLink) return (Glyphs.Link, Brushes.IndianRed, Loc.T("type.brokenLink"));
-        if (e.Error != null) return (Glyphs.Warning, Brushes.IndianRed, Loc.T("type.error"));
-        if (e.IsDirectory) return (Glyphs.Folder, FolderBrush, Loc.T("type.folder"));
-        if (e.IsSpecial) return (Glyphs.Device, MutedBrush, e.UnixType switch
+        var (kind, type) = VirtualDiskInspector.Core.Preview.FileKinds.Classify(e);
+        return kind switch
         {
-            DiscUtils.UnixFileType.Character => Loc.T("type.char"),
-            DiscUtils.UnixFileType.Block => Loc.T("type.block"),
-            DiscUtils.UnixFileType.Fifo => Loc.T("type.fifo"),
-            _ => Loc.T("type.socket"),
-        });
-
-        var ext = e.Extension;
-        if (Images.Contains(ext)) return (Glyphs.Picture, ImageBrush, Loc.T("type.image"));
-        if (Archives.Contains(ext)) return (Glyphs.Archive, ArchiveBrush, Loc.T("type.archive"));
-        if (Code.Contains(ext)) return (Glyphs.Code, CodeBrush, Loc.T("type.extFile", ext.TrimStart('.').ToUpperInvariant()));
-        if (Text.Contains(ext)) return (Glyphs.Text, TextBrush, Loc.T("type.extFile", ext.TrimStart('.').ToUpperInvariant()));
-        if (Audio.Contains(ext)) return (Glyphs.Music, MediaBrush, Loc.T("type.audio"));
-        if (Video.Contains(ext)) return (Glyphs.Video, MediaBrush, Loc.T("type.video"));
-        if (ext == ".pdf") return (Glyphs.Pdf, ArchiveBrush, "PDF");
-        if (Exe.Contains(ext)) return (Glyphs.Exe, MutedBrush, Loc.T("type.exe"));
-        return (Glyphs.File, MutedBrush, ext.Length > 1 ? Loc.T("type.extFile", ext.TrimStart('.').ToUpperInvariant()) : Loc.T("type.file"));
+            Core.Preview.FileKind.BrokenLink => (Glyphs.Link, Brushes.IndianRed, type),
+            Core.Preview.FileKind.Error => (Glyphs.Warning, Brushes.IndianRed, type),
+            Core.Preview.FileKind.Folder => (Glyphs.Folder, FolderBrush, type),
+            Core.Preview.FileKind.Device => (Glyphs.Device, MutedBrush, type),
+            Core.Preview.FileKind.Image => (Glyphs.Picture, ImageBrush, type),
+            Core.Preview.FileKind.Archive => (Glyphs.Archive, ArchiveBrush, type),
+            Core.Preview.FileKind.Code => (Glyphs.Code, CodeBrush, type),
+            Core.Preview.FileKind.Text => (Glyphs.Text, TextBrush, type),
+            Core.Preview.FileKind.Audio => (Glyphs.Music, MediaBrush, type),
+            Core.Preview.FileKind.Video => (Glyphs.Video, MediaBrush, type),
+            Core.Preview.FileKind.Pdf => (Glyphs.Pdf, ArchiveBrush, type),
+            Core.Preview.FileKind.Executable => (Glyphs.Exe, MutedBrush, type),
+            _ => (Glyphs.File, MutedBrush, type),
+        };
     }
 
     private static SolidColorBrush Freeze(string hex)
@@ -164,52 +138,3 @@ internal sealed class RowItem
 
 /// <summary>Payload of a tree item.</summary>
 internal sealed record TreeTag(ImageSession Session, VolumeNode? Volume, string? Path);
-
-internal sealed class AppSettings
-{
-    private static readonly string FilePath = System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "VirtualDiskInspector", "settings.json");
-
-    public string? LastExtractDir { get; set; }
-
-    public bool PreserveFullPath { get; set; }
-
-    public OverwriteMode Overwrite { get; set; } = OverwriteMode.Overwrite;
-
-    public bool OpenFolderAfterExtract { get; set; } = true;
-
-    public string? LastOpenDir { get; set; }
-
-    /// <summary>UI language code (en, de, fr, es, it, el) or null for the Windows language.</summary>
-    public string? Language { get; set; }
-
-    public static AppSettings Load()
-    {
-        try
-        {
-            if (File.Exists(FilePath))
-            {
-                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new AppSettings();
-            }
-        }
-        catch
-        {
-            // corrupt settings → defaults
-        }
-
-        return new AppSettings();
-    }
-
-    public void Save()
-    {
-        try
-        {
-            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
-        }
-        catch
-        {
-            // settings are a convenience only
-        }
-    }
-}

@@ -27,8 +27,9 @@ GITHUB_REMOTE="${GITHUB_REMOTE:-github}"
 VERSION=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
 TAG="v$VERSION"
 NOTES="dist/RELEASE-NOTES-$VERSION.md"
-ASSETS=("dist/VirtualDiskInspector-$VERSION-setup.exe" "dist/VirtualDiskInspector-$VERSION-portable.exe"
-        "dist/vdinspect-$VERSION-win-x64.exe" "dist/SHA256SUMS-$VERSION.txt")
+# All artefacts of this version (Windows + Linux), checksums last.
+mapfile -t ASSETS < <(ls dist/VirtualDiskInspector-"$VERSION"-* dist/vdinspect-"$VERSION"-* dist/virtualdisk-inspector_"$VERSION"_* 2>/dev/null | sort)
+ASSETS+=("dist/SHA256SUMS-$VERSION.txt")
 for f in "$NOTES" "${ASSETS[@]}"; do [ -f "$f" ] || { echo "Missing $f – run ./build.sh first" >&2; exit 1; }; done
 git rev-parse -q --verify "refs/tags/$TAG" >/dev/null || { echo "Tag $TAG missing: git tag -a $TAG -m \"VirtualDisk Inspector $VERSION\"" >&2; exit 1; }
 

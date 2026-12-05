@@ -1,14 +1,15 @@
-namespace VirtualDiskInspector.App;
+namespace VirtualDiskInspector.Core.About;
 
 /// <summary>One bundled third-party component with its license text (shown in the About window).</summary>
-internal sealed record ThirdPartyComponent(string Name, string Version, string License, string Copyright, string Url, string PurposeKey)
+public sealed record ThirdPartyComponent(string Name, string Version, string License, string Copyright, string Url, string PurposeKey)
 {
-    public string Purpose => VirtualDiskInspector.Core.Localization.Loc.T(PurposeKey);
+    public string Purpose => Localization.Loc.T(PurposeKey);
 
     /// <summary>License text with paragraphs reflowed, so it wraps nicely in the text box.</summary>
     public string LicenseText => Reflow(License switch
     {
         "BSD-3-Clause" => Licenses.Bsd3(Copyright),
+        "OFL-1.1" => Licenses.Ofl(Copyright),
         _ => Licenses.Mit(Copyright),
     });
 
@@ -19,25 +20,49 @@ internal sealed record ThirdPartyComponent(string Name, string Version, string L
     public string Header => $"{Name} {Version}";
 }
 
-internal static class Licenses
+public static class Licenses
 {
-    public static readonly ThirdPartyComponent[] Components =
+    public static readonly ThirdPartyComponent[] Shared =
     [
         new("DiscUtils (LTRData fork)", "1.0.92", "MIT",
             "Copyright (c) 2008-2011 Kenneth Bell, Copyright (c) 2014 Quamotion, Copyright (c) LordMike, Copyright (c) Olof Lagerkvist, LTR Data",
             "https://github.com/LTRData/DiscUtils", "tp.discutils"),
         new("LTRData.Extensions", "1.0.24", "MIT", "Copyright (c) 2011 - 2026, Olof Lagerkvist, LTR Data",
             "https://github.com/LTRData/Library", "tp.ltrdata"),
-        new("AvalonEdit", "6.3.1.120", "MIT", "Copyright (c) 2000-2025 AlphaSierraPapa for the SharpDevelop Team",
-            "https://github.com/icsharpcode/AvalonEdit", "tp.avalonedit"),
         new("ZstdSharp", "0.9.1", "MIT", "Copyright (c) Oleg Stepanischev 2026",
             "https://github.com/oleg-st/ZstdSharp", "tp.zstd"),
         new("lzo.net", "0.0.6", "MIT", "Copyright (c) 2017 Bianco Veigel",
             "https://github.com/zivillian/lzo.net", "tp.lzo"),
         new("LzfseSharp", "2.0.0", "BSD-3-Clause", "Copyright (c) 2015-2016, Apple Inc. All rights reserved. C# port by Erik White, 2026",
             "https://github.com/Erik-White/LzfseSharp", "tp.lzfse"),
+    ];
+
+    /// <summary>Components only in the Windows (WPF) build.</summary>
+    public static readonly ThirdPartyComponent[] Windows =
+    [
+        new("AvalonEdit", "6.3.1.120", "MIT", "Copyright (c) 2000-2025 AlphaSierraPapa for the SharpDevelop Team",
+            "https://github.com/icsharpcode/AvalonEdit", "tp.avalonedit"),
         new(".NET Runtime und WPF", "10.0", "MIT", "Copyright (c) .NET Foundation and Contributors",
             "https://github.com/dotnet/runtime", "tp.dotnet"),
+    ];
+
+    /// <summary>Components only in the Linux (Avalonia) build.</summary>
+    public static readonly ThirdPartyComponent[] Linux =
+    [
+        new("Avalonia", "11.3", "MIT", "Copyright (c) AvaloniaUI OÜ and contributors",
+            "https://github.com/AvaloniaUI/Avalonia", "tp.avalonia"),
+        new("Avalonia.Controls.DataGrid", "11.3", "MIT", "Copyright (c) AvaloniaUI OÜ and contributors",
+            "https://github.com/AvaloniaUI/Avalonia.Controls.DataGrid", "tp.datagrid"),
+        new("AvaloniaEdit", "11.4", "MIT", "Copyright (c) AvaloniaUI OÜ, AlphaSierraPapa for the SharpDevelop Team and contributors",
+            "https://github.com/AvaloniaUI/AvaloniaEdit", "tp.avalonedit"),
+        new("SkiaSharp / HarfBuzzSharp", "3.x / 8.x", "MIT", "Copyright (c) 2015-2016 Xamarin, Inc., Copyright (c) 2017-2018 Microsoft Corporation",
+            "https://github.com/mono/SkiaSharp", "tp.skia"),
+        new("Tmds.DBus", "0.x", "MIT", "Copyright (c) 2017 Tom Deseyn",
+            "https://github.com/tmds/Tmds.DBus", "tp.dbus"),
+        new("Inter (font)", "4.x", "OFL-1.1", "Copyright (c) 2016 The Inter Project Authors",
+            "https://github.com/rsms/inter", "tp.inter"),
+        new(".NET Runtime", "10.0", "MIT", "Copyright (c) .NET Foundation and Contributors",
+            "https://github.com/dotnet/runtime", "tp.dotnetLinux"),
     ];
 
     public static string Mit(string copyright) => $"""
@@ -62,6 +87,18 @@ internal static class Licenses
         LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
         OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
         SOFTWARE.
+        """;
+
+    public static string Ofl(string copyright) => $"""
+        SIL Open Font License, Version 1.1
+
+        {copyright}
+
+        This Font Software is licensed under the SIL Open Font License, Version 1.1. The font may be used, studied, modified and redistributed freely as long as it is not sold by itself. The font, including any derivative works, can be bundled, embedded, redistributed and/or sold with any software provided that any reserved names are not used by derivative works. The font and derivatives, however, cannot be released under any other type of license.
+
+        Full license text: https://openfontlicense.org/open-font-license-official-text/
+
+        THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT.
         """;
 
     public static string Bsd3(string copyright) => $"""

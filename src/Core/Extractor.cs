@@ -19,6 +19,12 @@ public sealed class ExtractOptions
     public bool SetTimestamps { get; set; } = true;
 
     public OverwriteMode Overwrite { get; set; } = OverwriteMode.Overwrite;
+
+    /// <summary>Rename entries that are invalid on Windows (default: only when running on Windows).</summary>
+    public bool WindowsCompatibleNames { get; set; } = OperatingSystem.IsWindows();
+
+    /// <summary>Apply the Unix permission bits (rwx) of the source (default: only on Linux/macOS).</summary>
+    public bool ApplyUnixPermissions { get; set; } = !OperatingSystem.IsWindows();
 }
 
 public enum ExtractPhase
@@ -109,12 +115,13 @@ public sealed class Extractor
 
     private readonly VolumeNode _volume;
     private readonly ExtractOptions _options;
-    private readonly NameMapper _names = new();
+    private readonly NameMapper _names;
 
     public Extractor(VolumeNode volume, ExtractOptions? options = null)
     {
         _volume = volume;
         _options = options ?? new ExtractOptions();
+        _names = new NameMapper(_options.WindowsCompatibleNames);
     }
 
     public ExtractResult Extract(IEnumerable<FsEntry> items, string targetDir, IProgress<ExtractProgress>? progress = null, CancellationToken ct = default)
@@ -144,6 +151,7 @@ public sealed class Extractor
         long bytesDone = 0;
         var filesDone = 0;
         var dirTimes = new List<(string Path, DateTime Time)>();
+        var dirModes = new List<(string Path, int Mode)>();
         foreach (var p in plan)
         {
             ct.ThrowIfCancellationRequested();
@@ -156,6 +164,11 @@ public sealed class Extractor
                     if (p.Entry.ModifiedUtc is { } dt)
                     {
                         dirTimes.Add((p.TargetPath, dt));
+                    }
+
+                    if (p.Entry.Mode is { } dm)
+                    {
+                        dirModes.Add((p.TargetPath, dm));
                     }
 
                     continue;
@@ -188,6 +201,11 @@ public sealed class Extractor
                 {
                     TrySetTime(() => File.SetLastWriteTimeUtc(LongPath(target), mt));
                 }
+
+                if (_options.ApplyUnixPermissions && p.Entry.Mode is { } fm && !OperatingSystem.IsWindows())
+                {
+                    TrySetTime(() => File.SetUnixFileMode(target, (UnixFileMode)(fm & 0x1FF) | UnixFileMode.UserRead));
+                }
             }
             catch (OperationCanceledException)
             {
@@ -206,6 +224,16 @@ public sealed class Extractor
             foreach (var (path, time) in dirTimes.OrderByDescending(d => d.Path.Length))
             {
                 TrySetTime(() => Directory.SetLastWriteTimeUtc(LongPath(path), time));
+            }
+        }
+
+        if (_options.ApplyUnixPermissions && !OperatingSystem.IsWindows())
+        {
+            // Directories last (and deepest first), so read-only folders do not block writing their content.
+            // The owner keeps rwx, otherwise the extracted tree could not be cleaned up again.
+            foreach (var (path, mode) in dirModes.OrderByDescending(d => d.Path.Length))
+            {
+                TrySetTime(() => File.SetUnixFileMode(path, (UnixFileMode)(mode & 0x1FF) | UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute));
             }
         }
 
@@ -401,6 +429,14 @@ public sealed class NameMapper
 
     private readonly Dictionary<(string Dir, string Name), string> _mapped = [];
     private readonly Dictionary<string, HashSet<string>> _used = new(StringComparer.OrdinalIgnoreCase);
+    private readonly bool _windows;
+
+    /// <param name="windowsNames">true: Windows rules (invalid characters, reserved names, case-insensitive);
+    /// false: keep names as they are (only '/' and NUL are replaced), case-sensitive.</param>
+    public NameMapper(bool windowsNames = true)
+    {
+        _windows = windowsNames;
+    }
 
     public string Map(string targetDir, string name)
     {
@@ -411,11 +447,11 @@ public sealed class NameMapper
 
         if (!_used.TryGetValue(targetDir, out var used))
         {
-            used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            used = new HashSet<string>(_windows ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
             _used[targetDir] = used;
         }
 
-        var candidate = Sanitize(name);
+        var candidate = _windows ? Sanitize(name) : SanitizeUnix(name);
         if (used.Contains(candidate))
         {
             var stem = Path.GetFileNameWithoutExtension(candidate);
@@ -429,6 +465,12 @@ public sealed class NameMapper
         used.Add(candidate);
         _mapped[(targetDir, name)] = candidate;
         return candidate;
+    }
+
+    public static string SanitizeUnix(string name)
+    {
+        var result = name.Replace('/', '_').Replace('\0', '_');
+        return result is "" or "." or ".." ? "_" + result : result;
     }
 
     public static string Sanitize(string name)

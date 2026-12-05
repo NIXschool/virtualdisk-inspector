@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Threading;
+using VirtualDiskInspector.Core;
 using VirtualDiskInspector.Core.Localization;
 
 namespace VirtualDiskInspector.App;
