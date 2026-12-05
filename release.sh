@@ -36,7 +36,10 @@ git rev-parse -q --verify "refs/tags/$TAG" >/dev/null || { echo "Tag $TAG missin
 json_body() {
   python3 -c 'import json,sys; print(json.dumps({"tag_name":sys.argv[1],"name":"VirtualDisk Inspector "+sys.argv[2],"body":open(sys.argv[3],encoding="utf-8").read(),"draft":False,"prerelease":False}))' "$TAG" "$VERSION" "$NOTES"
 }
-json_get() { python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get(sys.argv[1],"") if isinstance(d,dict) else "")' "$1"; }
+json_get() { python3 -c 'import json,sys
+try: d=json.load(sys.stdin)
+except Exception: d={}
+print(d.get(sys.argv[1],"") if isinstance(d,dict) else "")' "$1"; }
 asset_names() { python3 -c 'import json,sys; print("\n".join(a["name"] for a in json.load(sys.stdin)))'; }
 
 push_remote() {
