@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<!-- Generic highlighting for Unix config files, shell scripts, INI, YAML, systemd units, crontabs, ... -->
+<SyntaxDefinition name="Config" xmlns="http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008">
+  <Color name="Comment" foreground="#6A8F5A" fontStyle="italic" />
+  <Color name="String" foreground="#B5462C" />
+  <Color name="Variable" foreground="#8A3FA0" />
+  <Color name="Section" foreground="#1565C0" fontWeight="bold" />
+  <Color name="Key" foreground="#0B6E79" />
+  <Color name="Keyword" foreground="#1F4FBF" fontWeight="bold" />
+  <Color name="Number" foreground="#A35C00" />
+
+  <RuleSet ignoreCase="false">
+    <Span color="Comment">
+      <Begin>(?&lt;=^\s*)[#;]|(?&lt;=\s)\#</Begin>
+    </Span>
+    <Span color="String">
+      <Begin>"</Begin>
+      <End>"</End>
+      <RuleSet>
+        <Span begin="\\" end="." />
+        <Rule color="Variable">\$\{?[A-Za-z_][A-Za-z0-9_]*\}?</Rule>
+      </RuleSet>
+    </Span>
+    <Span color="String" multiline="false">
+      <Begin>'</Begin>
+      <End>'</End>
+    </Span>
+    <Rule color="Section">^\s*\[[^\]\r\n]+\]</Rule>
+    <Rule color="Key">^\s*[A-Za-z0-9_.\-/]+(?=\s*[=:]\s)|^\s*[A-Za-z0-9_.\-/]+(?=\s*=)</Rule>
+    <Rule color="Variable">\$\{?[A-Za-z_][A-Za-z0-9_]*\}?|\$[0-9@#?*!$-]</Rule>
+    <Keywords color="Keyword">
+      <Word>if</Word><Word>then</Word><Word>else</Word><Word>elif</Word><Word>fi</Word>
+      <Word>for</Word><Word>while</Word><Word>until</Word><Word>do</Word><Word>done</Word>
+      <Word>case</Word><Word>esac</Word><Word>in</Word><Word>function</Word><Word>return</Word>
+      <Word>export</Word><Word>local</Word><Word>readonly</Word><Word>exit</Word><Word>source</Word>
+      <Word>true</Word><Word>false</Word><Word>yes</Word><Word>no</Word><Word>on</Word><Word>off</Word>
+    </Keywords>
+    <Rule color="Number">\b0x[0-9a-fA-F]+\b|\b\d+(\.\d+)*\b</Rule>
+  </RuleSet>
+</SyntaxDefinition>

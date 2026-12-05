@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Builds the release artefacts into ./dist (run from WSL or Linux with .NET 10 SDK and NSIS/makensis):
+#   VirtualDiskInspector.exe / vdinspect.exe                 – self-contained single-file executables
+#   VirtualDiskInspector-<ver>-portable.exe                   – portable GUI (copy of the above)
+#   vdinspect-<ver>-win-x64.exe                               – portable CLI
+#   VirtualDiskInspector-<ver>-setup.exe                      – installer (Program Files, start menu, "Open with")
+set -euo pipefail
+cd "$(dirname "$0")"
+export PATH="$HOME/.dotnet:$PATH" DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1
+VERSION=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
+PUB=(-c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o dist)
+dotnet publish src/App "${PUB[@]}" -p:IncludeNativeLibrariesForSelfExtract=true
+dotnet publish src/Cli "${PUB[@]}"
+cp -f dist/VirtualDiskInspector.exe "dist/VirtualDiskInspector-$VERSION-portable.exe"
+cp -f dist/vdinspect.exe "dist/vdinspect-$VERSION-win-x64.exe"
+if command -v makensis >/dev/null; then
+  (cd installer && makensis -V2 -DVERSION="$VERSION" -DDIST=../dist VirtualDiskInspector.nsi)
+else
+  echo "makensis not found – installer skipped" >&2
+fi
+(cd dist && sha256sum VirtualDiskInspector-"$VERSION"-*.exe vdinspect-"$VERSION"-*.exe > "SHA256SUMS-$VERSION.txt")
+echo "Version $VERSION built:"; ls -la dist

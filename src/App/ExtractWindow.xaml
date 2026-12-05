@@ -1,0 +1,40 @@
+<Window x:Class="VirtualDiskInspector.App.ExtractWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Entpacken" Width="620" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontSize="13">
+    <StackPanel Margin="22,18,22,18">
+        <TextBlock x:Name="Summary" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock x:Name="SourceInfo" Margin="0,4,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="60" />
+
+        <TextBlock Text="Zielordner" Margin="0,18,0,6" FontWeight="SemiBold" />
+        <DockPanel>
+            <Button DockPanel.Dock="Right" Content="Durchsuchen…" Margin="8,0,0,0" Padding="12,4" Click="Browse_Click" />
+            <TextBox x:Name="TargetBox" VerticalContentAlignment="Center" />
+        </DockPanel>
+
+        <CheckBox x:Name="FullPathBox" Margin="0,16,0,0">
+            <TextBlock TextWrapping="Wrap">
+                <Run Text="Vollständigen Pfad beibehalten" />
+                <Run x:Name="FullPathExample" Foreground="{StaticResource MutedBrush}" />
+            </TextBlock>
+        </CheckBox>
+
+        <TextBlock Text="Wenn eine Datei schon existiert" Margin="0,16,0,6" FontWeight="SemiBold" />
+        <StackPanel Orientation="Horizontal">
+            <RadioButton x:Name="OverwriteRadio" Content="Überschreiben" Margin="0,0,18,0" GroupName="ow" />
+            <RadioButton x:Name="SkipRadio" Content="Überspringen" Margin="0,0,18,0" GroupName="ow" />
+            <RadioButton x:Name="RenameRadio" Content="Umbenennen (Name (2).ext)" GroupName="ow" />
+        </StackPanel>
+
+        <CheckBox x:Name="OpenAfterBox" Content="Zielordner danach im Explorer öffnen" Margin="0,16,0,0" />
+
+        <TextBlock Margin="0,14,0,0" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"
+                   Text="Unter Windows ungültige Namen werden automatisch angepasst, Gerätedateien übersprungen, Zeitstempel übernommen. Ein Protokoll zeigt danach alle Änderungen." />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+            <Button Content="Entpacken" IsDefault="True" Padding="20,6" Margin="0,0,8,0" Click="Ok_Click" x:Name="OkButton" />
+            <Button Content="Abbrechen" IsCancel="True" Padding="20,6" />
+        </StackPanel>
+    </StackPanel>
+</Window>

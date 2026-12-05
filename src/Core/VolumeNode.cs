@@ -1,0 +1,384 @@
+using System.Text;
+using System.Text.RegularExpressions;
+using DiscUtils;
+
+namespace VirtualDiskInspector.Core;
+
+/// <summary>
+/// One logical volume (partition, LVM logical volume or whole disk) and – if recognised – its file system.
+/// All methods are thread-safe; they serialise on the owning session's lock.
+/// </summary>
+public sealed class VolumeNode
+{
+    private readonly LogicalVolumeInfo _info;
+    private DiscFileSystem? _fs;
+    private Dictionary<int, string>? _users;
+    private Dictionary<int, string>? _groups;
+
+    internal VolumeNode(ImageSession session, LogicalVolumeInfo info, string kind, string? diskLabel)
+    {
+        Session = session;
+        _info = info;
+        Kind = kind;
+        DiskLabel = diskLabel;
+        Length = info.Length;
+    }
+
+    public ImageSession Session { get; }
+
+    public string Kind { get; }
+
+    public string? DiskLabel { get; }
+
+    public long Length { get; }
+
+    public string? FileSystemType { get; private set; }
+
+    public string? VolumeLabel { get; private set; }
+
+    public string? Error { get; private set; }
+
+    public bool IsBrowsable => _fs != null;
+
+    public bool HasUnixMetadata => _fs is IUnixFileSystem;
+
+    public string Identity => _info.Identity;
+
+    /// <summary>Full title including the disk name (for lists and dialogs).</summary>
+    public string Title => DiskLabel != null ? $"{DiskLabel} · {ShortTitle}" : ShortTitle;
+
+    /// <summary>Title without the disk name (for the tree, where volumes sit below their disk).</summary>
+    public string ShortTitle
+    {
+        get
+        {
+            var sb = new StringBuilder();
+            sb.Append(Kind);
+            if (!string.IsNullOrWhiteSpace(VolumeLabel))
+            {
+                sb.Append($" „{VolumeLabel}“");
+            }
+
+            sb.Append(" · ").Append(FileSystemType ?? "unbekannt");
+            sb.Append(" · ").Append(PathUtil.FormatSize(Length));
+            return sb.ToString();
+        }
+    }
+
+    internal void Initialize()
+    {
+        lock (Session.Sync)
+        {
+            try
+            {
+                var detected = FileSystemManager.DetectFileSystems(_info);
+                if (detected.Count == 0)
+                {
+                    FileSystemType = SniffUnsupported() ?? (_info.BiosType == 0x82 ? "Linux swap" : null);
+                    return;
+                }
+
+                FileSystemType = detected[0].Name;
+                if (FileSystemType.Equals("swap", StringComparison.OrdinalIgnoreCase))
+                {
+                    FileSystemType = "Linux swap";
+                    return;
+                }
+
+                _fs = detected[0].Open(_info);
+                try
+                {
+                    VolumeLabel = _fs.VolumeLabel;
+                }
+                catch
+                {
+                    // label is cosmetic
+                }
+
+                LoadAccountNames();
+            }
+            catch (Exception ex)
+            {
+                _fs = null;
+                Error = ex.Message;
+            }
+        }
+    }
+
+    /// <summary>Recognises common volume types DiscUtils cannot open, so the user gets a meaningful label.</summary>
+    private string? SniffUnsupported()
+    {
+        try
+        {
+            using var s = _info.Open();
+            var head = new byte[4096];
+            var n = s.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
+            string Ascii(int offset, int len) => n >= offset + len ? Encoding.ASCII.GetString(head, offset, len) : "";
+            if (Ascii(0, 4) == "LUKS" && head[4] == 0xBA && head[5] == 0xBE) return "LUKS (verschlüsselt)";
+            if (Ascii(3, 8) == "-FVE-FS-") return "BitLocker (verschlüsselt)";
+            if (Ascii(4086, 10) is "SWAPSPACE2" or "SWAP-SPACE") return "Linux swap";
+            if (Ascii(512, 8) == "LABELONE") return "LVM-PV (Volume-Gruppe unvollständig?)";
+            if (Ascii(3, 4) == "ReFS") return "ReFS (nicht unterstützt)";
+            if (Ascii(0, 4) == "XFSB") return "XFS (Version nicht unterstützt)";
+            if (n >= 0x10 && head.Take(0x10).All(b => b == 0) && head.All(b => b == 0)) return "leer";
+            return null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    internal void DisposeFileSystem()
+    {
+        _fs?.Dispose();
+        _fs = null;
+    }
+
+    private DiscFileSystem Fs => _fs ?? throw new InvalidOperationException("Dieses Volume hat kein lesbares Dateisystem.");
+
+    /// <summary>Opens the raw volume content (for exporting a whole partition as image).</summary>
+    public Stream OpenRawVolume()
+    {
+        lock (Session.Sync)
+        {
+            return new LockedStream(_info.Open(), Session.Sync);
+        }
+    }
+
+    public IReadOnlyList<FsEntry> List(string dir)
+    {
+        lock (Session.Sync)
+        {
+            var result = new List<FsEntry>();
+            foreach (var p in Fs.GetFileSystemEntries(dir))
+            {
+                result.Add(StatUnlocked(PathUtil.Normalize(p)));
+            }
+
+            return result;
+        }
+    }
+
+    public IReadOnlyList<FsEntry> ListDirectories(string dir)
+    {
+        lock (Session.Sync)
+        {
+            var result = new List<FsEntry>();
+            foreach (var p in Fs.GetDirectories(dir))
+            {
+                result.Add(StatUnlocked(PathUtil.Normalize(p)));
+            }
+
+            return result;
+        }
+    }
+
+    public FsEntry Stat(string path)
+    {
+        lock (Session.Sync)
+        {
+            return StatUnlocked(path);
+        }
+    }
+
+    public bool DirectoryExists(string path)
+    {
+        lock (Session.Sync)
+        {
+            return PathUtil.IsRoot(path) || Fs.DirectoryExists(path);
+        }
+    }
+
+    private FsEntry StatUnlocked(string path)
+    {
+        var name = PathUtil.GetName(path);
+        if (PathUtil.IsRoot(path))
+        {
+            return new FsEntry { Path = PathUtil.Root, Name = "/", IsDirectory = true };
+        }
+
+        try
+        {
+            var attrs = _fs!.GetAttributes(path);
+            var isDir = attrs.HasFlag(FileAttributes.Directory);
+            UnixFileSystemInfo? u = null;
+            if (_fs is IUnixFileSystem ufs)
+            {
+                try
+                {
+                    u = ufs.GetUnixFileInfo(path);
+                }
+                catch
+                {
+                    // optional metadata
+                }
+            }
+
+            var special = u?.FileType is UnixFileType.Character or UnixFileType.Block or UnixFileType.Fifo or UnixFileType.Socket;
+            DateTime? mtime = null;
+            try
+            {
+                mtime = _fs.GetLastWriteTimeUtc(path);
+            }
+            catch
+            {
+                // optional metadata
+            }
+
+            return new FsEntry
+            {
+                Path = path,
+                Name = name,
+                IsDirectory = isDir,
+                Length = isDir || special ? 0 : _fs.GetFileLength(path),
+                ModifiedUtc = mtime,
+                UnixType = u?.FileType,
+                Mode = u == null ? null : (int)u.Permissions,
+                Uid = u?.UserId,
+                Gid = u?.GroupId,
+                Inode = u?.Inode,
+                Owner = u != null && _users != null && _users.TryGetValue(u.UserId, out var un) ? un : null,
+                Group = u != null && _groups != null && _groups.TryGetValue(u.GroupId, out var gn) ? gn : null,
+            };
+        }
+        catch (Exception ex)
+        {
+            var msg = ex.Message.Contains("symlink", StringComparison.OrdinalIgnoreCase)
+                ? "Symlink – Ziel nicht auflösbar (zeigt außerhalb dieses Volumes oder auf /proc o. Ä.)"
+                : "Nicht lesbar: " + ex.Message;
+            return new FsEntry { Path = path, Name = name, Error = msg, IsBrokenLink = msg.StartsWith("Symlink", StringComparison.Ordinal) };
+        }
+    }
+
+    /// <summary>Opens a file for reading. The returned stream may be used from any thread.</summary>
+    public Stream OpenRead(string path)
+    {
+        lock (Session.Sync)
+        {
+            return new LockedStream(Fs.OpenFile(path, FileMode.Open, FileAccess.Read), Session.Sync);
+        }
+    }
+
+    /// <summary>Reads at most <paramref name="max"/> bytes from the start of a file.</summary>
+    public byte[] ReadPrefix(string path, int max)
+    {
+        using var s = OpenRead(path);
+        var len = (int)Math.Min(max, s.Length);
+        var buf = new byte[len];
+        var read = s.ReadAtLeast(buf, len, throwOnEndOfStream: false);
+        return read == len ? buf : buf[..read];
+    }
+
+    /// <summary>
+    /// Recursively enumerates the tree below <paramref name="dir"/>. Symbolic links are already resolved by DiscUtils,
+    /// so directory cycles are detected via the inode chain of the current path.
+    /// </summary>
+    public IEnumerable<FsEntry> Walk(string dir, CancellationToken ct = default)
+    {
+        var start = Stat(dir);
+        var chain = new HashSet<long>();
+        return WalkCore(start, chain, 0, ct);
+    }
+
+    private IEnumerable<FsEntry> WalkCore(FsEntry dir, HashSet<long> chain, int depth, CancellationToken ct)
+    {
+        if (depth > 128 || (dir.Inode is { } ino && !chain.Add(ino)))
+        {
+            yield break;
+        }
+
+        IReadOnlyList<FsEntry> children;
+        try
+        {
+            children = List(dir.Path);
+        }
+        catch
+        {
+            children = [];
+        }
+
+        foreach (var child in children)
+        {
+            ct.ThrowIfCancellationRequested();
+            yield return child;
+            if (child.IsDirectory)
+            {
+                foreach (var sub in WalkCore(child, chain, depth + 1, ct))
+                {
+                    yield return sub;
+                }
+            }
+        }
+
+        if (dir.Inode is { } i)
+        {
+            chain.Remove(i);
+        }
+    }
+
+    /// <summary>Searches names matching a wildcard pattern (<c>*</c>, <c>?</c>; case-insensitive) or a plain substring.</summary>
+    public IEnumerable<FsEntry> Search(string dir, string pattern, CancellationToken ct = default)
+    {
+        var regex = WildcardToRegex(pattern);
+        foreach (var e in Walk(dir, ct))
+        {
+            if (regex.IsMatch(e.Name))
+            {
+                yield return e;
+            }
+        }
+    }
+
+    public static Regex WildcardToRegex(string pattern)
+    {
+        var p = pattern.Trim();
+        if (!p.Contains('*') && !p.Contains('?'))
+        {
+            p = "*" + p + "*";
+        }
+
+        var rx = "^" + Regex.Escape(p).Replace("\\*", ".*").Replace("\\?", ".") + "$";
+        return new Regex(rx, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    }
+
+    private void LoadAccountNames()
+    {
+        if (_fs is not IUnixFileSystem)
+        {
+            return;
+        }
+
+        _users = ReadIdFile("\\etc\\passwd");
+        _groups = ReadIdFile("\\etc\\group");
+    }
+
+    private Dictionary<int, string>? ReadIdFile(string path)
+    {
+        try
+        {
+            if (!_fs!.FileExists(path))
+            {
+                return null;
+            }
+
+            using var s = _fs.OpenFile(path, FileMode.Open, FileAccess.Read);
+            using var r = new StreamReader(s, Encoding.UTF8);
+            var map = new Dictionary<int, string>();
+            while (r.ReadLine() is { } line)
+            {
+                var parts = line.Split(':');
+                if (parts.Length >= 3 && int.TryParse(parts[2], out var id))
+                {
+                    map.TryAdd(id, parts[0]);
+                }
+            }
+
+            return map;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+}
