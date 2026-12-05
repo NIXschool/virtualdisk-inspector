@@ -1,0 +1,25 @@
+<!-- Light colour palette of VirtualDisk Inspector (referenced via DynamicResource, switched at runtime). -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="ContentBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="PaneBrush" Color="#F7F8FA" />
+    <SolidColorBrush x:Key="LineBrush" Color="#E3E5E8" />
+    <SolidColorBrush x:Key="MutedBrush" Color="#6B7280" />
+    <SolidColorBrush x:Key="AccentBrush" Color="#1565C0" />
+    <SolidColorBrush x:Key="TextBrush" Color="#1F2328" />
+    <SolidColorBrush x:Key="HoverBrush" Color="#EEF1F5" />
+    <SolidColorBrush x:Key="SelectedBrush" Color="#DDE9F8" />
+    <SolidColorBrush x:Key="SelectedInactiveBrush" Color="#E6EAF0" />
+    <SolidColorBrush x:Key="CardBrush" Color="#F7F9FC" />
+    <SolidColorBrush x:Key="CardBorderBrush" Color="#B6C2D1" />
+    <SolidColorBrush x:Key="CheckerLightBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="CheckerDarkBrush" Color="#EDEFF2" />
+    <SolidColorBrush x:Key="EditorBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="LineNumberBrush" Color="#9AA0A6" />
+    <SolidColorBrush x:Key="WarnBackBrush" Color="#FFF8E6" />
+    <SolidColorBrush x:Key="WarnBorderBrush" Color="#F2D7A0" />
+    <SolidColorBrush x:Key="WarnTextBrush" Color="#5F4B1E" />
+    <SolidColorBrush x:Key="WarnIconBrush" Color="#B7791F" />
+    <SolidColorBrush x:Key="ErrorTextBrush" Color="#C62828" />
+    <SolidColorBrush x:Key="GreenBrush" Color="#2E7D32" />
+</ResourceDictionary>

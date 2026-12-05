@@ -12,7 +12,10 @@ public partial class App : Application
         base.OnStartup(e);
         DispatcherUnhandledException += OnUnhandledException;
         var langArg = Array.IndexOf(e.Args, "--lang");
-        Loc.Init(langArg >= 0 && langArg + 1 < e.Args.Length ? e.Args[langArg + 1] : AppSettings.Load().Language);
+        var settings = AppSettings.Load();
+        Loc.Init(langArg >= 0 && langArg + 1 < e.Args.Length ? e.Args[langArg + 1] : settings.Language);
+        var themeArg = Array.IndexOf(e.Args, "--theme");
+        ThemeManager.Init(themeArg >= 0 && themeArg + 1 < e.Args.Length ? e.Args[themeArg + 1] : settings.Theme);
 
         var args = e.Args;
         var window = new MainWindow();

@@ -7,14 +7,12 @@
             <ResourceDictionary.MergedDictionaries>
                 <!-- Windows 11 Fluent look, shipped inside WPF itself (no external resources). -->
                 <ResourceDictionary Source="pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.Light.xaml" />
+                <!-- Own palette; index 1 is swapped by ThemeManager. -->
+                <ResourceDictionary Source="Themes/Light.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
             <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, Courier New</FontFamily>
-            <SolidColorBrush x:Key="AccentBrush" Color="#1565C0" />
-            <SolidColorBrush x:Key="MutedBrush" Color="#6B7280" />
-            <SolidColorBrush x:Key="PaneBrush" Color="#F7F8FA" />
-            <SolidColorBrush x:Key="LineBrush" Color="#E3E5E8" />
 
             <Style x:Key="Glyph" TargetType="TextBlock">
                 <Setter Property="FontFamily" Value="{StaticResource IconFont}" />

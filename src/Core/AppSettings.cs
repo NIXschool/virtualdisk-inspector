@@ -21,6 +21,9 @@ public sealed class AppSettings
     /// <summary>UI language code (en, de, fr, es, it, el) or null for the Windows language.</summary>
     public string? Language { get; set; }
 
+    /// <summary>Appearance: "system" (follow OS), "light" or "dark".</summary>
+    public string Theme { get; set; } = "system";
+
     public static AppSettings Load()
     {
         try

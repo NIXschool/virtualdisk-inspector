@@ -3,44 +3,45 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="clr-namespace:VirtualDiskInspector.App"
         Title="{l:T about.title}" Width="840" Height="760" MinWidth="640" MinHeight="480"
-        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontSize="13">
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontSize="13"
+        Background="{DynamicResource ContentBrush}" Foreground="{DynamicResource TextBrush}">
     <DockPanel>
         <!-- Header -->
-        <Border DockPanel.Dock="Top" Padding="28,24" Background="{StaticResource PaneBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+        <Border DockPanel.Dock="Top" Padding="28,24" Background="{DynamicResource PaneBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
             <DockPanel>
                 <Image Source="pack://application:,,,/Assets/logo.png" Width="112" Height="112" DockPanel.Dock="Left" Margin="0,0,24,0"
                        RenderOptions.BitmapScalingMode="HighQuality" />
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="VirtualDisk Inspector" FontSize="26" FontWeight="SemiBold" />
-                    <TextBlock x:Name="VersionText" Margin="0,2,0,0" Foreground="{StaticResource MutedBrush}" />
+                    <TextBlock x:Name="VersionText" Margin="0,2,0,0" Foreground="{DynamicResource MutedBrush}" />
                     <TextBlock Margin="0,14,0,0" FontSize="14" TextWrapping="Wrap">
                         <Run Text="{l:T app.ideaBy}" /><Run Text="David Moes" FontWeight="SemiBold" /><Run Text="{l:T app.and}" /><Run Text="Gerard Grommek" FontWeight="SemiBold" />
                     </TextBlock>
                     <TextBlock Margin="0,4,0,0" FontSize="14">
                         <Hyperlink NavigateUri="https://nixschool.com" RequestNavigate="Link_RequestNavigate">NIXschool.com</Hyperlink>
-                        <Run Text="  ·  " Foreground="{StaticResource MutedBrush}" /><Run Text="{l:T app.contact}" Foreground="{StaticResource MutedBrush}" />
+                        <Run Text="  ·  " Foreground="{DynamicResource MutedBrush}" /><Run Text="{l:T app.contact}" Foreground="{DynamicResource MutedBrush}" />
                         <Hyperlink NavigateUri="mailto:info@nixschool.com" RequestNavigate="Link_RequestNavigate">info@nixschool.com</Hyperlink>
                     </TextBlock>
-                    <TextBlock Margin="0,10,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                    <TextBlock Margin="0,10,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
                                Text="{l:T app.readonly}" />
                 </StackPanel>
             </DockPanel>
         </Border>
 
-        <Border DockPanel.Dock="Top" Margin="20,14,20,0" Padding="14,10" CornerRadius="6" Background="#FFF8E6" BorderBrush="#F2D7A0" BorderThickness="1">
+        <Border DockPanel.Dock="Top" Margin="20,14,20,0" Padding="14,10" CornerRadius="6" Background="{DynamicResource WarnBackBrush}" BorderBrush="{DynamicResource WarnBorderBrush}" BorderThickness="1">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Left" Style="{StaticResource Glyph}" Text="&#xE7BA;" Foreground="#B7791F" VerticalAlignment="Top" Margin="0,1,10,0" />
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource Glyph}" Text="&#xE7BA;" Foreground="{DynamicResource WarnIconBrush}" VerticalAlignment="Top" Margin="0,1,10,0" />
                 <StackPanel>
                     <TextBlock Text="{l:T about.disclaimerTitle}" FontWeight="SemiBold" />
-                    <TextBlock Text="{l:T about.disclaimer}" TextWrapping="Wrap" FontSize="11.5" Foreground="#5F4B1E" Margin="0,3,0,0" LineHeight="16" />
+                    <TextBlock Text="{l:T about.disclaimer}" TextWrapping="Wrap" FontSize="11.5" Foreground="{DynamicResource WarnTextBrush}" Margin="0,3,0,0" LineHeight="16" />
                 </StackPanel>
             </DockPanel>
         </Border>
 
-        <Border DockPanel.Dock="Bottom" Padding="20,12" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0">
+        <Border DockPanel.Dock="Bottom" Padding="20,12" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0">
             <DockPanel>
                 <Button Content="{l:T app.close}" IsCancel="True" IsDefault="True" Padding="22,5" DockPanel.Dock="Right" Click="Close_Click" />
-                <TextBlock x:Name="CopyrightText" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" FontSize="12" />
+                <TextBlock x:Name="CopyrightText" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" FontSize="12" />
             </DockPanel>
         </Border>
 
@@ -57,12 +58,12 @@
             </Grid.ColumnDefinitions>
             <TextBlock Text="{l:T about.licenses}" FontWeight="SemiBold" FontSize="14" Margin="0,0,0,10" Grid.ColumnSpan="3" />
 
-            <ListBox x:Name="ComponentList" Grid.Row="1" SelectionChanged="ComponentList_SelectionChanged" BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+            <ListBox x:Name="ComponentList" Grid.Row="1" SelectionChanged="ComponentList_SelectionChanged" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <StackPanel Margin="2,4">
                             <TextBlock Text="{Binding Header}" FontWeight="SemiBold" />
-                            <TextBlock Foreground="{StaticResource MutedBrush}" FontSize="12">
+                            <TextBlock Foreground="{DynamicResource MutedBrush}" FontSize="12">
                                 <Run Text="{Binding License, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Purpose, Mode=OneWay}" />
                             </TextBlock>
                         </StackPanel>

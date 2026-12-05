@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using VirtualDiskInspector.Core;
+using VirtualDiskInspector.Core.Crypto;
 using VirtualDiskInspector.Core.Localization;
 
 // vdinspect – command line front end of VirtualDisk Inspector (also used for automated tests).
@@ -13,7 +14,12 @@ if (langIndex >= 0)
     args = args.Where((_, i) => i != langIndex && i != langIndex + 1).ToArray();
 }
 
-var Usage = Loc.T("cli.usage");
+var Usage = Loc.T("cli.usage") + "\n\n  --ask-password | --password-stdin | --keyfile <file>   unlock LUKS volumes";
+
+// Key options for encrypted volumes (removed from args so positional parsing stays unchanged).
+var keyfile = TakeOption(ref args, "--keyfile");
+var askPassword = TakeFlag(ref args, "--ask-password");
+var passwordStdin = TakeFlag(ref args, "--password-stdin");
 
 if (args.Length < 2)
 {
@@ -24,6 +30,14 @@ if (args.Length < 2)
 try
 {
     using var session = ImageSession.Open(args[1]);
+    if (keyfile != null || askPassword || passwordStdin)
+    {
+        var exit = UnlockAll(session, keyfile, askPassword, passwordStdin);
+        if (exit != 0)
+        {
+            return exit;
+        }
+    }
     switch (args[0])
     {
         case "info":
@@ -36,6 +50,12 @@ try
             for (var i = 0; i < session.Volumes.Count; i++)
             {
                 var v = session.Volumes[i];
+                if (v.EncryptionDetails != null)
+                {
+                    Console.WriteLine($"  [{i + 1}] {v.Title}  ({v.EncryptionDetails}{(v.UnlockUnsupportedReason != null ? "; " + v.UnlockUnsupportedReason : "")})");
+                    continue;
+                }
+
                 Console.WriteLine($"  [{i + 1}] {v.Title}{(v.IsBrowsable ? "" : "  " + Loc.T("cli.notBrowsable"))}{(v.Error != null ? "  " + Loc.T("cli.error", v.Error) : "")}");
             }
 
@@ -129,6 +149,106 @@ catch (Exception ex)
 {
     Console.Error.WriteLine(Loc.T("cli.fail", ex.Message));
     return 3;
+}
+
+static int UnlockAll(ImageSession session, string? keyfile, bool ask, bool stdin)
+{
+    byte[]? stdinSecret = null;
+    if (stdin)
+    {
+        var line = Console.In.ReadLine() ?? "";
+        stdinSecret = System.Text.Encoding.UTF8.GetBytes(line);
+    }
+
+    var rc = 0;
+    foreach (var vol in session.Volumes.Where(v => v.CanUnlock).ToList())
+    {
+        var label = $"[{session.Volumes.IndexOf(vol) + 1}] {vol.Title}";
+        byte[] secret = keyfile != null ? File.ReadAllBytes(keyfile)
+            : stdinSecret != null ? (byte[])stdinSecret.Clone()
+            : System.Text.Encoding.UTF8.GetBytes(ReadHidden(Loc.T("cli.askPassword", label)));
+        try
+        {
+            session.Unlock(vol, secret);
+            Console.Error.WriteLine(Loc.T("cli.unlocked", label));
+        }
+        catch (WrongKeyException ex)
+        {
+            Console.Error.WriteLine(label + ": " + Loc.T("unlock.wrong", ex.Failures) + " " + Loc.T("unlock.wait", (int)Math.Ceiling(ex.Delay.TotalSeconds)));
+            rc = 4;
+        }
+        catch (UnlockThrottledException ex)
+        {
+            Console.Error.WriteLine(label + ": " + Loc.T("unlock.wait", (int)Math.Ceiling(ex.Remaining.TotalSeconds)));
+            rc = 5;
+        }
+        finally
+        {
+            System.Security.Cryptography.CryptographicOperations.ZeroMemory(secret);
+        }
+    }
+
+    if (stdinSecret != null)
+    {
+        System.Security.Cryptography.CryptographicOperations.ZeroMemory(stdinSecret);
+    }
+
+    return rc;
+}
+
+static string ReadHidden(string prompt)
+{
+    Console.Error.Write(prompt);
+    if (Console.IsInputRedirected)
+    {
+        return Console.In.ReadLine() ?? "";
+    }
+
+    var sb = new System.Text.StringBuilder();
+    while (true)
+    {
+        var k = Console.ReadKey(intercept: true);
+        if (k.Key == ConsoleKey.Enter)
+        {
+            break;
+        }
+
+        if (k.Key == ConsoleKey.Backspace)
+        {
+            if (sb.Length > 0) sb.Length--;
+        }
+        else if (!char.IsControl(k.KeyChar))
+        {
+            sb.Append(k.KeyChar);
+        }
+    }
+
+    Console.Error.WriteLine();
+    return sb.ToString();
+}
+
+static string? TakeOption(ref string[] a, string name)
+{
+    var i = Array.IndexOf(a, name);
+    if (i < 0 || i + 1 >= a.Length)
+    {
+        return null;
+    }
+
+    var v = a[i + 1];
+    a = a.Where((_, j) => j != i && j != i + 1).ToArray();
+    return v;
+}
+
+static bool TakeFlag(ref string[] a, string name)
+{
+    if (!a.Contains(name))
+    {
+        return false;
+    }
+
+    a = a.Where(x => x != name).ToArray();
+    return true;
 }
 
 static VolumeNode GetVolume(ImageSession session, string[] args, int index)

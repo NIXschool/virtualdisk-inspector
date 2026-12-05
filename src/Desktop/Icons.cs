@@ -18,6 +18,7 @@ public static class Icons
     public static readonly Geometry Volume = G("F0 M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M5.5 11.3h7v1.4h-7z M16.5 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2z");
     public static readonly Geometry Package = G("M12 2 21 6.5v11L12 22l-9-4.5v-11z M12 4.2 5.6 7.4 12 10.6l6.4-3.2z");
     public static readonly Geometry Lock = G("F0 M7 10V7.5a5 5 0 0 1 10 0V10h1a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 18 21H6a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 6 10z M9 10h6V7.5a3 3 0 0 0-6 0z");
+    public static readonly Geometry Unlocked = G("F0 M7 10V7.5a5 5 0 0 1 9.6-2l-1.8.9A3 3 0 0 0 9 7.5V10h9a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 18 21H6a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 6 10z M11 14h2v4h-2z");
     public static readonly Geometry Link = G("M10 7H7a5 5 0 0 0 0 10h3v-2H7a3 3 0 0 1 0-6h3z M14 7h3a5 5 0 0 1 0 10h-3v-2h3a3 3 0 0 0 0-6h-3z M8 11h8v2H8z");
     public static readonly Geometry Warning = G("F0 M12 2.5 22.5 21h-21z M11 9h2v6h-2z M11 16.5h2v2h-2z");
     public static readonly Geometry Device = G("F0 M7 7h10v10H7z M9.5 9.5h5v5h-5z M9 3h2v3H9z M13 3h2v3h-2z M9 18h2v3H9z M13 18h2v3h-2z M3 9h3v2H3z M3 13h3v2H3z M18 9h3v2h-3z M18 13h3v2h-3z");

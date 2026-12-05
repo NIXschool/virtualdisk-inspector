@@ -34,6 +34,7 @@ internal static class Glyphs
     public const string Device = "\uE772";
     public const string Close = "\uE8BB";
     public const string Disk = "\uE8CE";
+    public const string Unlock = "\uE785";
 }
 
 internal static class FileKinds

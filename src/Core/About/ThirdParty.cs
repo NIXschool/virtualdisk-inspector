@@ -24,6 +24,8 @@ public static class Licenses
 {
     public static readonly ThirdPartyComponent[] Shared =
     [
+        new("Konscious.Security.Cryptography (Argon2, Blake2)", "1.3.1", "MIT", "Copyright (c) 2024 Keef Aragon",
+            "https://github.com/kmaragon/Konscious.Security.Cryptography", "tp.argon2"),
         new("DiscUtils (LTRData fork)", "1.0.92", "MIT",
             "Copyright (c) 2008-2011 Kenneth Bell, Copyright (c) 2014 Quamotion, Copyright (c) LordMike, Copyright (c) Olof Lagerkvist, LTR Data",
             "https://github.com/LTRData/DiscUtils", "tp.discutils"),

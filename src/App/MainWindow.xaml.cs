@@ -52,6 +52,8 @@ public partial class MainWindow : Window
         _folderColumn = new GridViewColumn { Header = Loc.T("col.folder"), Width = 260, DisplayMemberBinding = new System.Windows.Data.Binding(nameof(RowItem.FolderText)) };
         _columnTitles[_folderColumn] = "col.folder";
         BuildLanguageMenu();
+        BuildThemeMenu();
+        ThemeManager.Changed += () => PreviewText.TextArea.TextView.Redraw();
         List.ItemsSource = _items;
         SearchBox.TextChanged += (_, _) => SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         PreviewKeyDown += Window_PreviewKeyDown;
@@ -205,30 +207,128 @@ public partial class MainWindow : Window
             }
         }
 
-        foreach (var vol in session.Volumes)
+        foreach (var vol in session.Volumes.Where(v => v.Parent == null))
         {
-            var glyph = vol.IsEncrypted ? Glyphs.Lock : Glyphs.Volume;
             var parent = vol.DiskLabel != null && diskItems.TryGetValue(vol.DiskLabel, out var dItem) ? dItem : root;
-            var item = MakeTreeItem(glyph, vol.IsBrowsable ? FileKinds.VolumeBrush : FileKinds.MutedBrush,
-                parent == root ? vol.Title : vol.ShortTitle, new TreeTag(session, vol, PathUtil.Root), vol.IsBrowsable);
-            item.ToolTip = vol.Error ?? (vol.IsBrowsable ? vol.Identity : Loc.T("tree.notBrowsable", vol.FileSystemType ?? Loc.T("tree.unknownFs")));
-            var menu = new ContextMenu();
-            if (vol.IsBrowsable)
-            {
-                var extractAll = new MenuItem { Header = Loc.T("menu.extractVolume") };
-                extractAll.Click += (_, _) => ExtractWholeVolume(vol);
-                menu.Items.Add(extractAll);
-            }
-
-            var raw = new MenuItem { Header = Loc.T("menu.exportRaw") };
-            raw.Click += (_, _) => ExportRawVolume(vol);
-            menu.Items.Add(raw);
-            item.ContextMenu = menu;
-            parent.Items.Add(item);
+            parent.Items.Add(MakeVolumeItem(vol, parent == root ? vol.Title : vol.ShortTitle));
         }
 
         root.IsExpanded = true;
         Tree.Items.Add(root);
+    }
+
+    /// <summary>Tree item for a volume, incl. context menu (unlock / extract / raw export) and unlocked children.</summary>
+    private TreeViewItem MakeVolumeItem(VolumeNode vol, string text)
+    {
+        var glyph = vol.IsUnlocked ? Glyphs.Unlock : vol.IsEncrypted ? Glyphs.Lock : Glyphs.Volume;
+        var brush = vol.IsBrowsable ? FileKinds.VolumeBrush : vol.IsEncrypted ? FileKinds.FolderBrush : FileKinds.MutedBrush;
+        var item = MakeTreeItem(glyph, brush, text, new TreeTag(vol.Session, vol, PathUtil.Root), vol.IsBrowsable);
+        item.ToolTip = vol.Error ?? vol.EncryptionDetails ?? (vol.IsBrowsable ? vol.Identity : Loc.T("tree.notBrowsable", vol.FileSystemType ?? Loc.T("tree.unknownFs")));
+        var menu = new ContextMenu();
+        if (vol.CanUnlock)
+        {
+            var unlock = new MenuItem { Header = Loc.T("menu.unlock"), FontWeight = FontWeights.SemiBold };
+            unlock.Click += (_, _) => UnlockVolume(vol);
+            menu.Items.Add(unlock);
+            item.MouseDoubleClick += (_, e) =>
+            {
+                if (item.IsSelected && vol.CanUnlock)
+                {
+                    e.Handled = true;
+                    UnlockVolume(vol);
+                }
+            };
+        }
+
+        if (vol.IsBrowsable)
+        {
+            var extractAll = new MenuItem { Header = Loc.T("menu.extractVolume") };
+            extractAll.Click += (_, _) => ExtractWholeVolume(vol);
+            menu.Items.Add(extractAll);
+        }
+
+        var raw = new MenuItem { Header = Loc.T("menu.exportRaw") };
+        raw.Click += (_, _) => ExportRawVolume(vol);
+        menu.Items.Add(raw);
+        item.ContextMenu = menu;
+        foreach (var child in vol.Children)
+        {
+            item.Items.Add(MakeVolumeItem(child, child.ShortTitle));
+        }
+
+        item.IsExpanded = vol.Children.Count > 0;
+        return item;
+    }
+
+    /// <summary>Finds the tree item of a volume (searches session, disk and volume levels, not folders).</summary>
+    private TreeViewItem? FindVolumeItem(VolumeNode vol)
+    {
+        IEnumerable<TreeViewItem> Walk(ItemCollection items)
+        {
+            foreach (var i in items.OfType<TreeViewItem>())
+            {
+                if (i.Tag is not TreeTag t || (t.Path != null && !PathUtil.IsRoot(t.Path)))
+                {
+                    continue;
+                }
+
+                yield return i;
+                foreach (var c in Walk(i.Items))
+                {
+                    yield return c;
+                }
+            }
+        }
+
+        return Walk(Tree.Items).FirstOrDefault(i => i.Tag is TreeTag t && t.Volume == vol && t.Path != null);
+    }
+
+    private void UnlockVolume(VolumeNode vol)
+    {
+        if (!vol.CanUnlock)
+        {
+            if (vol.UnlockUnsupportedReason != null)
+            {
+                MessageBox.Show(this, Loc.T("unlock.unsupported", vol.UnlockUnsupportedReason), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+
+            return;
+        }
+
+        var dlg = new UnlockWindow(vol) { Owner = this };
+        if (dlg.ShowDialog() == true)
+        {
+            ApplyUnlocked(vol, dlg.Result);
+        }
+    }
+
+    private void ApplyUnlocked(VolumeNode vol, IReadOnlyList<VolumeNode> result)
+    {
+        // Replace the tree item (new icon, menu) and show the volumes found inside.
+        var old = FindVolumeItem(vol);
+        if (old?.Parent is ItemsControl parent)
+        {
+            var index = parent.Items.IndexOf(old);
+            var text = vol.Parent == null && vol.Session.Disks.Count == 1 ? vol.Title : vol.ShortTitle;
+            parent.Items.RemoveAt(index);
+            var replacement = MakeVolumeItem(vol, text);
+            parent.Items.Insert(index, replacement);
+            replacement.IsExpanded = true;
+        }
+
+        SetStatus(Loc.T("unlock.done", vol.ShortTitle, result.Count));
+        var target = result.FirstOrDefault(v => v.IsBrowsable && SafeExists(v, "\\etc")) ?? result.FirstOrDefault(v => v.IsBrowsable);
+        _ = target != null
+            ? NavigateAsync(new Location(vol.Session, target, PathUtil.Root))
+            : NavigateAsync(new Location(vol.Session, null, ""));
+    }
+
+    private void PreviewUnlock_Click(object sender, RoutedEventArgs e)
+    {
+        if (PreviewUnlockButton.Tag is VolumeNode vol)
+        {
+            UnlockVolume(vol);
+        }
     }
 
     private TreeViewItem MakeTreeItem(string glyph, Brush brush, string text, TreeTag tag, bool lazy)
@@ -302,9 +402,7 @@ public partial class MainWindow : Window
         var target = sessionItem;
         if (loc.Volume != null)
         {
-            target = sessionItem.Items.OfType<TreeViewItem>()
-                .SelectMany(i => i.Tag is TreeTag { Volume: null } ? i.Items.OfType<TreeViewItem>().Prepend(i) : [i])
-                .FirstOrDefault(i => i.Tag is TreeTag t && t.Volume == loc.Volume) ?? sessionItem;
+            target = FindVolumeItem(loc.Volume) ?? sessionItem;
             if (target != sessionItem && !PathUtil.IsRoot(loc.Path))
             {
                 var acc = "";
@@ -729,6 +827,10 @@ public partial class MainWindow : Window
             {
                 _ = NavigateAsync(new Location(_current.Session, row.Volume, PathUtil.Root));
             }
+            else if (row.Volume.CanUnlock)
+            {
+                UnlockVolume(row.Volume);
+            }
 
             return;
         }
@@ -992,6 +1094,7 @@ public partial class MainWindow : Window
         PreviewInfo.Text = "";
         PreviewNote.Visibility = Visibility.Collapsed;
         PreviewButtons.Visibility = Visibility.Collapsed;
+        PreviewUnlockButton.Visibility = Visibility.Collapsed;
         ShowContent(PreviewKind.None);
     }
 
@@ -1055,8 +1158,11 @@ public partial class MainWindow : Window
         SetPreviewHeader(v.IsBrowsable ? Glyphs.Volume : Glyphs.Lock, v.IsBrowsable ? FileKinds.VolumeBrush : FileKinds.MutedBrush, v.Title,
             Loc.T("pv.volType", v.Kind) + "\n" + Loc.T("pv.volFs", v.FileSystemType ?? Loc.T("vol.unknown")) + "\n" + Loc.T("pv.size", PathUtil.FormatSize(v.Length), v.Length) +
             (v.VolumeLabel is { Length: > 0 } l ? "\n" + Loc.T("pv.label", l) : "") + "\n" + Loc.T("pv.identity", v.Identity) +
+            (v.EncryptionDetails != null ? "\n" + Loc.T("unlock.encryption", v.EncryptionDetails) : "") +
             (v.Error != null ? "\n\n" + Loc.T("pv.error", v.Error) : "") +
-            (v.IsBrowsable ? "" : "\n\n" + Loc.T("pv.notBrowsable")));
+            (v.IsBrowsable || v.IsUnlocked ? "" : "\n\n" + (v.CanUnlock ? Loc.T("pv.unlockHint") : v.UnlockUnsupportedReason ?? Loc.T("pv.notBrowsable"))));
+        PreviewUnlockButton.Tag = v;
+        PreviewUnlockButton.Visibility = v.CanUnlock ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void ShowMultiPreview(List<RowItem> rows)
@@ -1136,7 +1242,7 @@ public partial class MainWindow : Window
                     break;
                 case PreviewKind.Text:
                 case PreviewKind.Hex:
-                    PreviewText.SyntaxHighlighting = result.Highlighting;
+                    ThemeManager.SetHighlighting(PreviewText, result.Highlighting);
                     PreviewText.WordWrap = false;
                     PreviewText.Text = result.Text ?? "";
                     PreviewText.ScrollToHome();
@@ -1336,6 +1442,7 @@ public partial class MainWindow : Window
             Width = 820,
             Height = 520,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = (Brush)FindResource("ContentBrush"),
             Content = new TextBox
             {
                 Text = report,
@@ -1544,6 +1651,23 @@ public partial class MainWindow : Window
         MainMenu.IsOpen = true;
     }
 
+    private void BuildThemeMenu()
+    {
+        ThemeMenu.Items.Clear();
+        foreach (var (mode, key) in new[] { (ThemeManager.System, "theme.system"), (ThemeManager.Light, "theme.light"), (ThemeManager.Dark, "theme.dark") })
+        {
+            var item = new MenuItem { Header = Loc.T(key), IsCheckable = true, IsChecked = ThemeManager.Mode == mode };
+            item.Click += (_, _) =>
+            {
+                ThemeManager.SetMode(mode);
+                _settings.Theme = mode;
+                _settings.Save();
+                BuildThemeMenu();
+            };
+            ThemeMenu.Items.Add(item);
+        }
+    }
+
     private void BuildLanguageMenu()
     {
         LanguageMenu.Items.Clear();
@@ -1677,6 +1801,25 @@ public partial class MainWindow : Window
         }
 
         await OpenImagesAsync([image]);
+        var encrypted = _sessions.LastOrDefault()?.Volumes.FirstOrDefault(v => v.CanUnlock);
+        if (encrypted != null && Environment.GetCommandLineArgs().Contains("--unlock-dialog"))
+        {
+            var dlg = new UnlockWindow(encrypted) { Owner = this, WindowStartupLocation = WindowStartupLocation.Manual, Left = -30000, Top = 0, ShowActivated = false };
+            dlg.Show();
+            await Task.Delay(1500);
+            SaveElement((FrameworkElement)dlg.Content, dlg, output);
+            dlg.Close();
+            return;
+        }
+
+        // Test only: unlock with a password from the environment (never from the command line).
+        if (encrypted != null && Environment.GetEnvironmentVariable("VDI_TEST_PASSWORD") is { Length: > 0 } pw)
+        {
+            var children = await Task.Run(() => encrypted.Session.Unlock(encrypted, System.Text.Encoding.UTF8.GetBytes(pw)));
+            ApplyUnlocked(encrypted, children);
+            await Task.Delay(800);
+        }
+
         if (_current != null && nav != null)
         {
             var vol = _current.Volume ?? _current.Session.Volumes.First(v => v.IsBrowsable);
@@ -1687,6 +1830,14 @@ public partial class MainWindow : Window
         {
             SearchBox.Text = search;
             await RunSearchAsync(search);
+        }
+
+        var args = Environment.GetCommandLineArgs();
+        var sw = Array.IndexOf(args, "--switch-theme");
+        if (sw >= 0 && sw + 1 < args.Length)
+        {
+            await Task.Delay(800);
+            ThemeManager.SetMode(args[sw + 1]);
         }
 
         await Task.Delay(1500);
@@ -1701,7 +1852,7 @@ public partial class MainWindow : Window
         var bg = new DrawingVisual();
         using (var dc = bg.RenderOpen())
         {
-            dc.DrawRectangle(Brushes.White, null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
+            dc.DrawRectangle(owner.Background ?? Brushes.White, null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
         }
 
         bmp.Render(bg);

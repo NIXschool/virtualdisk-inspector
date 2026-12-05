@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using DiscUtils;
+using VirtualDiskInspector.Core.Crypto;
 using VirtualDiskInspector.Core.Localization;
 
 namespace VirtualDiskInspector.Core;
@@ -43,6 +44,33 @@ public sealed class VolumeNode
 
     /// <summary>LUKS or BitLocker detected.</summary>
     public bool IsEncrypted { get; private set; }
+
+    /// <summary>Encryption details, e.g. "LUKS2 · aes-xts-plain64 · argon2id" (null if not encrypted).</summary>
+    public string? EncryptionDetails { get; private set; }
+
+    /// <summary>True if this volume can be unlocked with a passphrase or key file.</summary>
+    public bool CanUnlock { get; private set; }
+
+    /// <summary>Why an encrypted volume cannot be unlocked (unsupported cipher, BitLocker, ...).</summary>
+    public string? UnlockUnsupportedReason { get; private set; }
+
+    public bool IsUnlocked { get; private set; }
+
+    /// <summary>The encrypted volume this one was decrypted from (null for normal volumes).</summary>
+    public VolumeNode? Parent { get; internal set; }
+
+    /// <summary>Volumes found inside this encrypted volume after unlocking.</summary>
+    public List<VolumeNode> Children { get; } = [];
+
+    internal Stream OpenRawStream() => _info.Open();
+
+    internal void MarkUnlocked(IEnumerable<VolumeNode> children)
+    {
+        IsUnlocked = true;
+        CanUnlock = false;
+        FileSystemType = Loc.T("fs.luksUnlocked");
+        Children.AddRange(children);
+    }
 
     public bool HasUnixMetadata => _fs is IUnixFileSystem;
 
@@ -118,8 +146,30 @@ public sealed class VolumeNode
             var head = new byte[4096];
             var n = s.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
             string Ascii(int offset, int len) => n >= offset + len ? Encoding.ASCII.GetString(head, offset, len) : "";
-            if (Ascii(0, 4) == "LUKS" && head[4] == 0xBA && head[5] == 0xBE) { IsEncrypted = true; return Loc.T("fs.luks"); }
-            if (Ascii(3, 8) == "-FVE-FS-") { IsEncrypted = true; return Loc.T("fs.bitlocker"); }
+            if (LuksHeader.IsLuks(head))
+            {
+                IsEncrypted = true;
+                try
+                {
+                    var luks = LuksHeader.Read(s);
+                    EncryptionDetails = luks.Description;
+                    CanUnlock = SectorCipher.IsSupported(luks.Cipher, out var reason) && luks.ActiveKeySlots > 0;
+                    UnlockUnsupportedReason = CanUnlock ? null : (luks.ActiveKeySlots == 0 ? "no active key slot" : reason);
+                }
+                catch (Exception ex)
+                {
+                    UnlockUnsupportedReason = ex.Message;
+                }
+
+                return Loc.T("fs.luks");
+            }
+            if (Ascii(3, 8) == "-FVE-FS-")
+            {
+                IsEncrypted = true;
+                EncryptionDetails = "BitLocker";
+                UnlockUnsupportedReason = Loc.T("unlock.bitlocker");
+                return Loc.T("fs.bitlocker");
+            }
             if (Ascii(4086, 10) is "SWAPSPACE2" or "SWAP-SPACE") return "Linux swap";
             if (Ascii(512, 8) == "LABELONE") return Loc.T("fs.lvmpv");
             if (Ascii(3, 4) == "ReFS") return Loc.T("fs.refs");

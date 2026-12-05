@@ -10,6 +10,7 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        ThemeManager.Init(Program.Arg("--theme") ?? Core.AppSettings.Load().Theme);
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var window = new MainWindow();

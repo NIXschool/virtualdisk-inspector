@@ -1,0 +1,111 @@
+<p align="center"><img src="src/App/Assets/logo.png" width="128" alt="VirtualDisk Inspector"></p>
+
+# VirtualDisk Inspector
+
+[English](README.md) · **Deutsch**
+
+Virtuelle Festplatten unter **Windows und Linux** öffnen, durchsuchen, Dateien ansehen und einzelne Dateien oder ganze
+Ordner entpacken – ohne eine VM zu starten. Verschlüsselte LUKS-Volumes lassen sich entsperren. Das Image wird nie verändert.
+
+Eine Idee von David Moes & Gerard Grommek · [NIXschool.com](https://nixschool.com) · info@nixschool.com
+
+## Downloads
+
+| Plattform | Datei | Hinweis |
+|---|---|---|
+| Windows 10/11 x64 | `VirtualDiskInspector-<ver>-setup.exe` | Installer (Programme-Ordner, Startmenü, „Öffnen mit“) |
+| Windows 10/11 x64 | `VirtualDiskInspector-<ver>-portable.exe` | einzelne EXE, ohne Installation |
+| Linux x64 | `virtualdisk-inspector_<ver>_amd64.deb` | Debian/Ubuntu: `sudo apt install ./virtualdisk-inspector_<ver>_amd64.deb` |
+| Linux x64 | `VirtualDiskInspector-<ver>-x86_64.AppImage` | einzelne Datei: `chmod +x`, starten |
+| Linux x64 | `VirtualDiskInspector-<ver>-linux-x64.tar.gz` | portabel; `./install.sh` (Benutzer) oder `sudo ./install.sh --system` |
+| beide | `vdinspect-<ver>-win-x64.exe` / `vdinspect-<ver>-linux-x64` | Kommandozeilen-Werkzeug |
+
+Alle Builds sind eigenständig – kein installiertes .NET nötig. Linux braucht X11/XWayland, fontconfig und ICU
+(auf jeder Desktop-Distribution vorhanden). Prüfsummen: `SHA256SUMS-<ver>.txt`.
+
+## Unterstützte Formate
+
+| Ebene | Formate |
+|---|---|
+| Container | VMDK (monolithisch, gesplittet, **streamOptimized**/OVF-Exporte), OVA (direkt geöffnet), OVF (alle referenzierten Disks), VHD, VHDX, VDI, Raw (.img/.dd/.bin), ISO, DMG, XVA |
+| Volumes | MBR, GPT, **LVM2** (auch über mehrere Disks), Dateisysteme ohne Partitionstabelle |
+| Dateisysteme | ext2/3/4, XFS, Btrfs, NTFS, FAT, HFS+, SquashFS, ISO 9660, UDF |
+| Verschlüsselung | **LUKS1/LUKS2** (Entsperren per Passwort oder Schlüsseldatei); BitLocker wird nur erkannt |
+
+Nicht unterstützt: QCOW2 (vorher mit `qemu-img convert -O vmdk` umwandeln).
+
+## Funktionen
+
+- Image ins Fenster ziehen, *Öffnen* klicken oder als Argument übergeben.
+- Baum (Image → Disk → Volume → Ordner), Dateiliste mit Unix-Rechten und Besitzernamen (aus `/etc/passwd` des Images).
+- Vorschau: Bilder, Text/Konfiguration/Code mit Syntax-Hervorhebung, `.gz`-Texte (rotierte Logs, Manpages), Hex-Ansicht für Binärdateien.
+- Auswahl, Ordner oder ganzes Volume entpacken: optional mit vollständigem Pfad, Überschreiben/Überspringen/Umbenennen, Fortschritt und Abbrechen, Protokoll umbenannter/übersprungener Einträge.
+- Rekursive Suche mit Platzhaltern, Rohabbild-Export eines Volumes als `.img`.
+- Maus-Zurück/Vor-Tasten (und Alt+←/→) navigieren im Verlauf; Zurück geht ohne Verlauf einen Ordner nach oben.
+- Doppelklick öffnet eine temporäre Kopie mit dem zugeordneten Programm.
+- Drag & Drop in den Explorer (Windows; bis 500 MB / 5.000 Dateien; größere Auswahlen über *Entpacken*).
+- Darstellung: automatisch (folgt dem System), hell oder dunkel – Menü `…` → *Darstellung*, wirkt sofort.
+- Sechs Sprachen: English, Deutsch, Français, Español, Italiano, Ελληνικά – folgt der Systemsprache; Menü `…` → *Sprache* oder `--lang de|en|fr|es|it|el`.
+- Integration: „Öffnen mit“ im Explorer (Windows) bzw. Anwendungsmenü mit MIME-Typen (Linux) – über Installer/.deb oder Menü `…`.
+
+Details zum Entpacken: Symlinks werden aufgelöst (Schleifen über Inodes erkannt); defekte Links und Gerätedateien werden
+übersprungen und aufgelistet; unter Windows werden ungültige Namen (`: * ? " < > |`, Punkte am Ende, `CON`, …) und
+Groß-/Kleinschreibungs-Kollisionen (`Makefile`/`makefile`) umbenannt und lange Pfade unterstützt; unter Linux bleiben die
+Originalnamen erhalten und die Unix-Rechte (rwx, ohne setuid/setgid) werden übernommen. Änderungszeiten bleiben erhalten.
+
+## Verschlüsselte Volumes (LUKS)
+
+LUKS1- und LUKS2-Volumes – auch in Partitionen und mit LVM darin (typische verschlüsselte Linux-Installation) – werden per
+Passwort oder Schlüsseldatei entsperrt: Doppelklick auf das Volume oder *Entsperren…*; in der Kommandozeile
+`--ask-password`, `--password-stdin` oder `--keyfile <datei>`.
+
+| | Unterstützt |
+|---|---|
+| Schlüsselableitung | PBKDF2 (SHA-1/256/384/512), Argon2i, Argon2id |
+| Verschlüsselung | aes-xts-plain64/plain, aes-cbc-essiv:sha256, aes-cbc-plain64/plain |
+| Sektorgrößen | 512 und 4096 Byte |
+
+Schlüssel liegen nur im Arbeitsspeicher und werden nach Gebrauch überschrieben. **Brute-Force-Bremse:** Nach jedem
+Fehlversuch wird der nächste Versuch für dieses Volume verzögert (3 s, 6 s, 12 s … bis 5 min). Der Zähler wird pro Volume
+(als Hash) im Benutzerprofil gespeichert, gilt für Oberfläche und Kommandozeile gleichermaßen und übersteht Neustarts;
+nach erfolgreichem Entsperren wird er zurückgesetzt. Er bremst Versuche über dieses Werkzeug – der eigentliche Schutz von
+LUKS bleibt die bewusst langsame Schlüsselableitung.
+
+Geprüft gegen mit `cryptsetup` 2.6 erzeugte Volumes (LUKS1 xts/essiv, LUKS2 argon2id/argon2i/pbkdf2, 512/4096-Byte-Sektoren,
+Partition → LUKS2 → LVM → ext4).
+
+## Kommandozeile (`vdinspect`)
+
+```
+vdinspect info    <image>
+vdinspect ls      <image> <vol> [pfad]
+vdinspect cat     <image> <vol> <pfad>
+vdinspect find    <image> <vol> <muster> [pfad]
+vdinspect extract <image> <vol> <pfad>... -o <ziel> [--full-path] [--skip|--rename]
+vdinspect export-volume <image> <vol> <ziel.img>
+
+Optionen: --lang xx · --ask-password | --password-stdin | --keyfile <datei>
+```
+
+## Bauen
+
+Benötigt das .NET 10 SDK unter Linux/WSL, dazu `makensis` (NSIS) für den Windows-Installer, `dpkg-deb` für das .deb und
+`appimagetool` für die AppImage (wird übersprungen, falls nicht vorhanden). `./build.sh` legt alle Dateien und
+`SHA256SUMS-<ver>.txt` in `dist/` ab; `./release.sh [forgejo|github]` veröffentlicht sie (Tokens per Umgebungsvariable
+oder in einer nicht versionierten `.release.env`).
+
+Aufbau: `src/Core` (DiscUtils-Anbindung, Entpacken, LUKS, Vorschau-Logik, Übersetzungen – plattformübergreifend), `src/Cli`,
+`src/App` (Windows: WPF, Fluent, AvalonEdit), `src/Desktop` (Linux: Avalonia, AvaloniaEdit), `installer/` (NSIS-Skript,
+Linux-Pakete, Icon-Generator). Übersetzungen: `src/Core/Localization/Strings.cs` (eine Zeile pro Text, eine Spalte pro Sprache).
+
+Test-Modus (beide Oberflächen): `--screenshot out.png <image> [--nav /pfad] [--select name] [--search muster] [--about]
+[--unlock-dialog] [--lang xx] [--theme light|dark] [--switch-theme light|dark]`; unter Linux mit `xvfb-run`.
+`VDI_TEST_PASSWORD` (Umgebungsvariable, nur im Screenshot-Modus) entsperrt das erste verschlüsselte Volume.
+
+## Lizenzen & Haftungsausschluss
+
+Drittanbieter-Komponenten: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) (auch im Programm: *Info & Lizenzen*, F1).
+
+Die Software wird „wie besehen“ ohne jede Gewährleistung bereitgestellt; die Nutzung erfolgt auf eigenes Risiko. Soweit
+gesetzlich zulässig, übernehmen die Autoren und NIXschool.com keine Haftung für Schäden, insbesondere Datenverlust.
+Details: [DISCLAIMER.md](DISCLAIMER.md).

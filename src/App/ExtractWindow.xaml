@@ -3,10 +3,11 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="clr-namespace:VirtualDiskInspector.App"
         Title="{l:T dlg.extract.title}" Width="620" SizeToContent="Height" ResizeMode="NoResize"
-        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontSize="13">
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontSize="13"
+        Background="{DynamicResource ContentBrush}" Foreground="{DynamicResource TextBrush}">
     <StackPanel Margin="22,18,22,18">
         <TextBlock x:Name="Summary" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
-        <TextBlock x:Name="SourceInfo" Margin="0,4,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="60" />
+        <TextBlock x:Name="SourceInfo" Margin="0,4,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="60" />
 
         <TextBlock Text="{l:T dlg.extract.target}" Margin="0,18,0,6" FontWeight="SemiBold" />
         <DockPanel>
@@ -17,7 +18,7 @@
         <CheckBox x:Name="FullPathBox" Margin="0,16,0,0">
             <TextBlock TextWrapping="Wrap">
                 <Run Text="{l:T dlg.extract.fullPath}" />
-                <Run x:Name="FullPathExample" Foreground="{StaticResource MutedBrush}" />
+                <Run x:Name="FullPathExample" Foreground="{DynamicResource MutedBrush}" />
             </TextBlock>
         </CheckBox>
 
@@ -30,7 +31,7 @@
 
         <CheckBox x:Name="OpenAfterBox" Content="{l:T dlg.extract.openAfter}" Margin="0,16,0,0" />
 
-        <TextBlock Margin="0,14,0,0" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"
+        <TextBlock Margin="0,14,0,0" Foreground="{DynamicResource MutedBrush}" FontSize="12" TextWrapping="Wrap"
                    Text="{l:T dlg.extract.hint}" />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">

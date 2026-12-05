@@ -17,7 +17,7 @@
         <CheckBox x:Name="FullPathBox" Margin="0,16,0,0">
             <TextBlock TextWrapping="Wrap">
                 <Run Text="{l:T dlg.extract.fullPath}" />
-                <Run x:Name="FullPathExample" Foreground="{StaticResource MutedBrush}" />
+                <Run x:Name="FullPathExample" Foreground="{DynamicResource MutedBrush}" />
             </TextBlock>
         </CheckBox>
 

@@ -28,5 +28,5 @@ internal static class Program
 
     /// <summary>Image paths from the command line (everything that is not an option or option value).</summary>
     public static List<string> Files() =>
-        Args.Where((a, i) => !a.StartsWith("--", StringComparison.Ordinal) && (i == 0 || Args[i - 1] is not ("--lang" or "--nav" or "--select" or "--search" or "--screenshot"))).ToList();
+        Args.Where((a, i) => !a.StartsWith("--", StringComparison.Ordinal) && (i == 0 || Args[i - 1] is not ("--lang" or "--nav" or "--select" or "--search" or "--screenshot" or "--theme" or "--switch-theme"))).ToList();
 }

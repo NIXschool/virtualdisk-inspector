@@ -1,24 +1,14 @@
+<p align="center"><img src="src/App/Assets/logo.png" width="128" alt="VirtualDisk Inspector"></p>
+
 # VirtualDisk Inspector
 
+**English** · [Deutsch](README.de.md)
+
 Read-only explorer for virtual disk images on **Windows and Linux**: open an image, browse its file systems,
-preview files and extract single files or whole directory trees – without starting a VM.
+preview files and extract single files or whole directory trees – without starting a VM. Encrypted LUKS volumes
+can be unlocked. The image is never modified.
 
-## Supported
-
-| Layer        | Formats |
-|--------------|---------|
-| Containers   | VMDK (monolithic, split, **streamOptimized**/OVF exports), OVA (opened directly, no unpacking), OVF (all referenced disks), VHD, VHDX, VDI, raw (.img/.dd/.bin), ISO, DMG, XVA |
-| Volumes      | MBR, GPT, **LVM2** (also spanning several disks), whole-disk file systems |
-| File systems | ext2/3/4, XFS, Btrfs, NTFS, FAT, HFS+, SquashFS, ISO 9660, UDF |
-| Detected only| LUKS, BitLocker, Linux swap, ReFS (shown with label, can be exported raw) |
-
-Not supported: QCOW2 (convert with `qemu-img convert -O vmdk`), encrypted volumes.
-
-## Languages
-
-English, Deutsch, Français, Español, Italiano, Ελληνικά – follows the Windows display language automatically;
-change it in the GUI via `…` → *Language* (restart), or pass `--lang de|en|fr|es|it|el` to either executable.
-Translations live in `src/Core/Localization/Strings.cs` (one row per text, one column per language).
+An idea by David Moes & Gerard Grommek · [NIXschool.com](https://nixschool.com) · info@nixschool.com
 
 ## Downloads
 
@@ -27,28 +17,64 @@ Translations live in `src/Core/Localization/Strings.cs` (one row per text, one c
 | Windows 10/11 x64 | `VirtualDiskInspector-<ver>-setup.exe` | installer (Program Files, start menu, “Open with”) |
 | Windows 10/11 x64 | `VirtualDiskInspector-<ver>-portable.exe` | single EXE, no installation |
 | Linux x64 | `virtualdisk-inspector_<ver>_amd64.deb` | Debian/Ubuntu: `sudo apt install ./virtualdisk-inspector_<ver>_amd64.deb` |
+| Linux x64 | `VirtualDiskInspector-<ver>-x86_64.AppImage` | single file: `chmod +x`, run |
 | Linux x64 | `VirtualDiskInspector-<ver>-linux-x64.tar.gz` | portable; `./install.sh` (user) or `sudo ./install.sh --system` |
 | both | `vdinspect-<ver>-win-x64.exe` / `vdinspect-<ver>-linux-x64` | command line tool |
 
-All builds are self-contained – no .NET installation required. Linux needs X11/XWayland, fontconfig and ICU (present on every desktop distribution).
+All builds are self-contained – no .NET installation required. Linux needs X11/XWayland, fontconfig and ICU
+(present on every desktop distribution). Checksums: `SHA256SUMS-<ver>.txt`.
 
-## GUI (`VirtualDiskInspector.exe` / `virtualdisk-inspector`)
+## Supported formats
 
-- Drag an image onto the window, use *Öffnen*, or pass it on the command line.
-- Tree (image → disk → volume → folders), file list with Unix permissions/owner (names from the image's `/etc/passwd`).
-- Preview: images, text/config/code with syntax highlighting, `.gz` text (e.g. rotated logs, man pages), hex view for binaries.
-- Mouse back/forward buttons (and Alt+←/→) navigate the history; back goes one folder up when there is no history.
-- Double-click opens a temporary copy with the associated Windows program.
-- Extract selection / folder / whole volume: optional full source path, overwrite/skip/rename, progress + cancel, report of renamed/skipped entries.
-- Drag & drop into Explorer (Windows; up to 500 MB / 5,000 files; larger selections via *Extract*).
+| Layer | Formats |
+|---|---|
+| Containers | VMDK (monolithic, split, **streamOptimized**/OVF exports), OVA (opened directly), OVF (all referenced disks), VHD, VHDX, VDI, raw (.img/.dd/.bin), ISO, DMG, XVA |
+| Volumes | MBR, GPT, **LVM2** (also spanning several disks), whole-disk file systems |
+| File systems | ext2/3/4, XFS, Btrfs, NTFS, FAT, HFS+, SquashFS, ISO 9660, UDF |
+| Encryption | **LUKS1/LUKS2** (unlock with passphrase or key file); BitLocker detected only |
+
+Not supported: QCOW2 (convert with `qemu-img convert -O vmdk`).
+
+## Features
+
+- Drag an image onto the window, use *Open*, or pass it on the command line.
+- Tree (image → disk → volume → folders), file list with Unix permissions and owner names (from the image's `/etc/passwd`).
+- Preview: images, text/config/code with syntax highlighting, `.gz` text (rotated logs, man pages), hex view for binaries.
+- Extract selection, folder or whole volume: optional full source path, overwrite/skip/rename, progress and cancel, report of renamed/skipped entries.
 - Recursive search with wildcards, raw export of a volume as `.img`.
-- Menu `…` → register in Explorer's *Open with* (Windows) or in the application menu with MIME types (Linux), per user.
+- Mouse back/forward buttons (and Alt+←/→) navigate the history; back goes one folder up when there is no history.
+- Double-click opens a temporary copy with the associated program.
+- Drag & drop into Explorer (Windows; up to 500 MB / 5,000 files; larger selections via *Extract*).
+- Appearance: automatic (follows the system), light or dark – menu `…` → *Appearance*, switches instantly.
+- Six languages: English, Deutsch, Français, Español, Italiano, Ελληνικά – follows the system language; menu `…` → *Language* or `--lang de|en|fr|es|it|el`.
+- Integration: Explorer *Open with* (Windows) or application menu with MIME types (Linux) – via the installer/.deb or menu `…`.
 
-Extraction details: symlinks are resolved (cycles detected via inodes), broken links and device files are skipped and listed,
-names invalid on Windows (`: * ? " < > |`, trailing dots, `CON`, …) and case collisions (`Makefile`/`makefile`) are renamed,
-long paths are supported, modification times are preserved. On Linux, original names are kept and the Unix permission bits (rwx, without setuid/setgid) are applied. The image is never written to.
+Extraction details: symlinks are resolved (cycles detected via inodes); broken links and device files are skipped and listed;
+on Windows, invalid names (`: * ? " < > |`, trailing dots, `CON`, …) and case collisions (`Makefile`/`makefile`) are renamed and
+long paths are supported; on Linux, original names are kept and Unix permissions (rwx, without setuid/setgid) are applied.
+Modification times are preserved.
 
-## CLI (`vdinspect.exe`)
+## Encrypted volumes (LUKS)
+
+LUKS1 and LUKS2 volumes – also inside partitions and with LVM inside (typical encrypted Linux installation) – are unlocked
+with a passphrase or key file: double-click the volume or use *Unlock…*; on the CLI `--ask-password`, `--password-stdin`
+or `--keyfile <file>`.
+
+| | Supported |
+|---|---|
+| Key derivation | PBKDF2 (SHA-1/256/384/512), Argon2i, Argon2id |
+| Ciphers | aes-xts-plain64/plain, aes-cbc-essiv:sha256, aes-cbc-plain64/plain |
+| Sector sizes | 512 and 4096 bytes |
+
+Keys are kept in memory only and wiped after use. **Brute-force brake:** after every failed attempt the next attempt for
+that volume is delayed (3 s, 6 s, 12 s … up to 5 min). The counter is stored per volume (hashed id) in the user profile,
+applies to GUI and CLI alike and survives restarts; it is reset after a successful unlock. It slows down attempts through
+this tool – the real protection of LUKS remains its deliberately slow key derivation.
+
+Verified against volumes created by `cryptsetup` 2.6 (LUKS1 xts/essiv, LUKS2 argon2id/argon2i/pbkdf2, 512/4096-byte sectors,
+partition → LUKS2 → LVM → ext4).
+
+## Command line (`vdinspect`)
 
 ```
 vdinspect info    <image>
@@ -57,23 +83,27 @@ vdinspect cat     <image> <vol> <path>
 vdinspect find    <image> <vol> <pattern> [path]
 vdinspect extract <image> <vol> <path>... -o <target> [--full-path] [--skip|--rename]
 vdinspect export-volume <image> <vol> <target.img>
+
+options: --lang xx · --ask-password | --password-stdin | --keyfile <file>
 ```
 
-## Build
+## Building
 
-Requires the .NET 10 SDK on Linux/WSL, plus `makensis` (NSIS) for the Windows installer and `dpkg-deb` for the .deb;
-an AppImage is produced additionally when `appimagetool` is installed. `./build.sh` writes all artefacts and
-`SHA256SUMS-<ver>.txt` to `dist/`; `./release.sh [forgejo|github]` publishes them.
+Requires the .NET 10 SDK on Linux/WSL, plus `makensis` (NSIS) for the Windows installer, `dpkg-deb` for the .deb and
+`appimagetool` for the AppImage (skipped if missing). `./build.sh` writes all artefacts and `SHA256SUMS-<ver>.txt` to
+`dist/`; `./release.sh [forgejo|github]` publishes them (tokens via environment or an untracked `.release.env`).
 
-Structure: `src/Core` (DiscUtils wrapper, extraction, preview logic, localization; cross-platform), `src/Cli`,
-`src/App` (Windows: WPF, Fluent theme, AvalonEdit), `src/Desktop` (Linux: Avalonia, AvaloniaEdit),
-`installer/` (NSIS script, Linux packaging, icon generator).
-Test hook (both GUIs): `--screenshot out.png <image> [--nav /path] [--select name] [--search pattern] [--about] [--lang xx]`; on Linux run it with `xvfb-run`.
+Structure: `src/Core` (DiscUtils wrapper, extraction, LUKS, preview logic, localization – cross-platform), `src/Cli`,
+`src/App` (Windows: WPF, Fluent, AvalonEdit), `src/Desktop` (Linux: Avalonia, AvaloniaEdit), `installer/` (NSIS script,
+Linux packaging, icon generator). Translations: `src/Core/Localization/Strings.cs` (one row per text, one column per language).
 
-An idea by David Moes & Gerard Grommek · [NIXschool.com](https://nixschool.com) · info@nixschool.com
+Test hook (both GUIs): `--screenshot out.png <image> [--nav /path] [--select name] [--search pattern] [--about]
+[--unlock-dialog] [--lang xx] [--theme light|dark] [--switch-theme light|dark]`; on Linux with `xvfb-run`.
+`VDI_TEST_PASSWORD` (environment, screenshot mode only) unlocks the first encrypted volume.
 
-Third-party components and licenses: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) (also in the app: *Info & Lizenzen*, F1).
+## Licenses & disclaimer
 
-## Disclaimer
+Third-party components: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) (also in the app: *Info & licenses*, F1).
 
-Provided “as is” without any warranty; use at your own risk. To the extent permitted by law, the authors and NIXschool.com accept no liability for any damage, including data loss. See [DISCLAIMER.md](DISCLAIMER.md) (EN/DE/FR/ES/IT/EL; also shown in the app and the installer).
+Provided “as is” without any warranty; use at your own risk. To the extent permitted by law, the authors and NIXschool.com
+accept no liability for any damage, including data loss. Details: [DISCLAIMER.md](DISCLAIMER.md).

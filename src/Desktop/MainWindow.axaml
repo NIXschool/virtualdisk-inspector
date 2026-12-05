@@ -5,19 +5,19 @@
         x:Class="VirtualDiskInspector.Desktop.MainWindow"
         Title="VirtualDisk Inspector" Width="1400" Height="860" MinWidth="900" MinHeight="500"
         Icon="/Assets/logo.png" WindowStartupLocation="CenterScreen" FontSize="13"
-        DragDrop.AllowDrop="True" Background="White">
+        DragDrop.AllowDrop="True" Background="{DynamicResource ContentBrush}" Foreground="{DynamicResource TextBrush}">
     <DockPanel>
         <!-- Toolbar -->
-        <Border DockPanel.Dock="Top" Padding="10,8" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Background="{StaticResource PaneBrush}">
+        <Border DockPanel.Dock="Top" Padding="10,8" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Background="{DynamicResource PaneBrush}">
             <DockPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
                     <Button Classes="tool" Click="Open_Click" ToolTip.Tip="{l:T tb.open.tip}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <PathIcon Classes="tb" Data="{x:Static l:Icons.Open}" Foreground="{StaticResource AccentBrush}" />
+                            <PathIcon Classes="tb" Data="{x:Static l:Icons.Open}" Foreground="{DynamicResource AccentBrush}" />
                             <TextBlock Text="{l:T tb.open}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
-                    <Rectangle Width="1" Fill="{StaticResource LineBrush}" Margin="6,4" />
+                    <Rectangle Width="1" Fill="{DynamicResource LineBrush}" Margin="6,4" />
                     <Button x:Name="BackButton" Classes="icon" Click="Back_Click" ToolTip.Tip="{l:T tb.back.tip}" IsEnabled="False">
                         <PathIcon Classes="tb" Data="{x:Static l:Icons.Back}" />
                     </Button>
@@ -27,10 +27,10 @@
                     <Button x:Name="UpButton" Classes="icon" Click="Up_Click" ToolTip.Tip="{l:T tb.up.tip}" IsEnabled="False">
                         <PathIcon Classes="tb" Data="{x:Static l:Icons.Up}" />
                     </Button>
-                    <Rectangle Width="1" Fill="{StaticResource LineBrush}" Margin="6,4" />
+                    <Rectangle Width="1" Fill="{DynamicResource LineBrush}" Margin="6,4" />
                     <Button x:Name="ExtractButton" Classes="tool" Click="Extract_Click" IsEnabled="False" ToolTip.Tip="{l:T tb.extract.tip}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <PathIcon Classes="tb" Data="{x:Static l:Icons.Extract}" Foreground="#2E7D32" />
+                            <PathIcon Classes="tb" Data="{x:Static l:Icons.Extract}" Foreground="{DynamicResource GreenBrush}" />
                             <TextBlock x:Name="ExtractButtonText" Text="{l:T tb.extract}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
@@ -47,6 +47,7 @@
                                 <MenuItem Header="{l:T menu.registerDesktop}" Click="RegisterDesktop_Click" />
                                 <MenuItem Header="{l:T menu.unregisterDesktop}" Click="UnregisterDesktop_Click" />
                                 <MenuItem x:Name="LanguageMenu" Header="{l:T menu.language}" />
+                                <MenuItem x:Name="ThemeMenu" Header="{l:T menu.theme}" />
                                 <Separator />
                                 <MenuItem Header="{l:T menu.closeAll}" Click="CloseAll_Click" />
                                 <Separator />
@@ -60,7 +61,7 @@
                     <TextBox x:Name="PathBox" VerticalContentAlignment="Center" FontFamily="{StaticResource MonoFont}" ToolTip.Tip="{l:T tb.path.tip}" KeyDown="PathBox_KeyDown" />
                     <TextBox x:Name="SearchBox" Grid.Column="2" VerticalContentAlignment="Center" Watermark="{l:T tb.search}" ToolTip.Tip="{l:T tb.search.tip}" KeyDown="SearchBox_KeyDown">
                         <TextBox.InnerLeftContent>
-                            <PathIcon Data="{x:Static l:Icons.Search}" Width="14" Height="14" Margin="10,0,2,0" Foreground="{StaticResource MutedBrush}" />
+                            <PathIcon Data="{x:Static l:Icons.Search}" Width="14" Height="14" Margin="10,0,2,0" Foreground="{DynamicResource MutedBrush}" />
                         </TextBox.InnerLeftContent>
                     </TextBox>
                 </Grid>
@@ -68,7 +69,7 @@
         </Border>
 
         <!-- Status bar -->
-        <Border DockPanel.Dock="Bottom" Padding="10,4" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Background="{StaticResource PaneBrush}">
+        <Border DockPanel.Dock="Bottom" Padding="10,4" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource PaneBrush}">
             <DockPanel>
                 <StackPanel x:Name="ProgressPanel" Orientation="Horizontal" DockPanel.Dock="Right" IsVisible="False" Spacing="10">
                     <TextBlock x:Name="ProgressText" VerticalAlignment="Center" Classes="muted" />
@@ -81,13 +82,13 @@
 
         <Grid>
             <Grid x:Name="MainGrid" ColumnDefinitions="270,5,*,5,400">
-                <TreeView x:Name="Tree" Background="{StaticResource PaneBrush}" Padding="0,6" SelectionChanged="Tree_SelectionChanged"
+                <TreeView x:Name="Tree" Background="{DynamicResource PaneBrush}" Padding="0,6" SelectionChanged="Tree_SelectionChanged"
                           ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
-                <GridSplitter Grid.Column="1" Background="{StaticResource LineBrush}" ResizeDirection="Columns" />
+                <GridSplitter Grid.Column="1" Background="{DynamicResource LineBrush}" ResizeDirection="Columns" />
 
                 <DataGrid x:Name="List" Grid.Column="2" SelectionMode="Extended" IsReadOnly="True" CanUserReorderColumns="True"
                           CanUserResizeColumns="True" CanUserSortColumns="True" GridLinesVisibility="None" HeadersVisibility="Column"
-                          RowHeight="30" Background="White" BorderThickness="0"
+                          RowHeight="30" Background="{DynamicResource ContentBrush}" BorderThickness="0"
                           DoubleTapped="List_DoubleTapped" KeyDown="List_KeyDown" SelectionChanged="List_SelectionChanged" Sorting="List_Sorting">
                     <DataGrid.ContextMenu>
                         <ContextMenu x:Name="ListMenu" Opening="ListMenu_Opening">
@@ -130,16 +131,16 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <GridSplitter Grid.Column="3" Background="{StaticResource LineBrush}" ResizeDirection="Columns" />
+                <GridSplitter Grid.Column="3" Background="{DynamicResource LineBrush}" ResizeDirection="Columns" />
 
                 <!-- Preview -->
-                <DockPanel Grid.Column="4" Background="{StaticResource PaneBrush}">
+                <DockPanel Grid.Column="4" Background="{DynamicResource PaneBrush}">
                     <StackPanel DockPanel.Dock="Top" Margin="16,14,16,8">
                         <StackPanel Orientation="Horizontal" Spacing="10">
                             <PathIcon x:Name="PreviewIcon" Width="22" Height="22" IsVisible="False" />
                             <TextBlock x:Name="PreviewTitle" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                         </StackPanel>
-                        <SelectableTextBlock x:Name="PreviewInfo" Margin="0,8,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" LineHeight="20" />
+                        <SelectableTextBlock x:Name="PreviewInfo" Margin="0,8,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" LineHeight="20" />
                         <StackPanel x:Name="PreviewButtons" Orientation="Horizontal" Margin="0,10,0,0" Spacing="6" IsVisible="False">
                             <Button Padding="10,4" Click="MenuOpen_Click">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
@@ -154,32 +155,38 @@
                                 </StackPanel>
                             </Button>
                         </StackPanel>
-                        <TextBlock x:Name="PreviewNote" Margin="0,10,0,0" Foreground="{StaticResource MutedBrush}" FontStyle="Italic" IsVisible="False" TextWrapping="Wrap" />
+                        <Button x:Name="PreviewUnlockButton" HorizontalAlignment="Left" Padding="12,5" Margin="0,10,0,0" Click="PreviewUnlock_Click" IsVisible="False">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <PathIcon Data="{x:Static l:Icons.Unlocked}" Width="13" Height="13" Foreground="{DynamicResource WarnIconBrush}" />
+                                <TextBlock Text="{l:T menu.unlock}" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock x:Name="PreviewNote" Margin="0,10,0,0" Foreground="{DynamicResource MutedBrush}" FontStyle="Italic" IsVisible="False" TextWrapping="Wrap" />
                     </StackPanel>
 
                     <Grid Margin="12,0,12,12">
-                        <Border x:Name="ImageHost" IsVisible="False" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="4" Background="#EEF0F3">
+                        <Border x:Name="ImageHost" IsVisible="False" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="4" Background="{DynamicResource ImageBackBrush}">
                             <Image x:Name="PreviewImage" Stretch="Uniform" StretchDirection="DownOnly" Margin="8" RenderOptions.BitmapInterpolationMode="HighQuality" />
                         </Border>
-                        <Border x:Name="TextHost" IsVisible="False" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="4" Background="White">
-                            <ae:TextEditor x:Name="PreviewText" IsReadOnly="True" ShowLineNumbers="True" FontFamily="{StaticResource MonoFont}" FontSize="12"
-                                           HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Padding="4" LineNumbersForeground="#9AA0A6" />
+                        <Border x:Name="TextHost" IsVisible="False" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="4" Background="{DynamicResource ContentBrush}">
+                            <ae:TextEditor x:Name="PreviewText" IsReadOnly="True" Background="{DynamicResource EditorBrush}" Foreground="{DynamicResource TextBrush}" ShowLineNumbers="True" FontFamily="{StaticResource MonoFont}" FontSize="12"
+                                           HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Padding="4" LineNumbersForeground="{DynamicResource LineNumberBrush}" />
                         </Border>
-                        <TextBlock x:Name="PreviewMessage" IsVisible="False" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                        <TextBlock x:Name="PreviewMessage" IsVisible="False" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" Margin="20" />
                     </Grid>
                 </DockPanel>
             </Grid>
 
             <!-- Empty state -->
-            <Border x:Name="WelcomePanel" Background="White">
+            <Border x:Name="WelcomePanel" Background="{DynamicResource ContentBrush}">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="600">
                     <Image Source="/Assets/logo.png" Width="128" Height="128" Margin="0,0,0,14" RenderOptions.BitmapInterpolationMode="HighQuality" />
                     <TextBlock Text="VirtualDisk Inspector" FontSize="26" FontWeight="SemiBold" HorizontalAlignment="Center" />
                     <TextBlock Margin="0,10,0,0" TextAlignment="Center" TextWrapping="Wrap" Classes="muted" FontSize="14" Text="{l:T app.tagline}" />
-                    <Border Margin="0,26,0,0" Padding="28,22" BorderBrush="#B6C2D1" BorderThickness="2" CornerRadius="10" Background="#F7F9FC">
+                    <Border Margin="0,26,0,0" Padding="28,22" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="2" CornerRadius="10" Background="{DynamicResource CardBrush}">
                         <StackPanel HorizontalAlignment="Center">
-                            <PathIcon Data="{x:Static l:Icons.Extract}" Width="30" Height="30" HorizontalAlignment="Center" Foreground="{StaticResource AccentBrush}" />
+                            <PathIcon Data="{x:Static l:Icons.Extract}" Width="30" Height="30" HorizontalAlignment="Center" Foreground="{DynamicResource AccentBrush}" />
                             <TextBlock Margin="0,10,0,0" HorizontalAlignment="Center" FontSize="14" Text="{l:T welcome.drop}" />
                             <Button Margin="0,12,0,0" HorizontalAlignment="Center" Padding="18,6" Click="Open_Click" Content="{l:T welcome.open}" />
                         </StackPanel>

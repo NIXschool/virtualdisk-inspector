@@ -2,6 +2,7 @@ using System.Text;
 using System.Xml.Linq;
 using DiscUtils;
 using DiscUtils.Streams;
+using VirtualDiskInspector.Core.Crypto;
 using VirtualDiskInspector.Core.Localization;
 
 namespace VirtualDiskInspector.Core;
@@ -281,6 +282,91 @@ public sealed class ImageSession : IDisposable
         var node = new VolumeNode(this, lv, kind, diskLabel);
         node.Initialize();
         Volumes.Add(node);
+    }
+
+    /// <summary>
+    /// Unlocks an encrypted (LUKS) volume with a passphrase or key file content. On success the volumes inside it
+    /// (file system, partitions or LVM) are added to <see cref="Volumes"/> right after it and returned.
+    /// Failed attempts are throttled by <see cref="UnlockGuard"/>: throws <see cref="UnlockThrottledException"/> while locked
+    /// and <see cref="WrongKeyException"/> for a wrong key. The caller should zero <paramref name="secret"/> afterwards.
+    /// </summary>
+    public IReadOnlyList<VolumeNode> Unlock(VolumeNode volume, byte[] secret, CancellationToken ct = default)
+    {
+        if (!volume.CanUnlock)
+        {
+            throw new NotSupportedException(volume.UnlockUnsupportedReason ?? Loc.T("unlock.notEncrypted"));
+        }
+
+        var guardKey = UnlockGuard.KeyFor(SourcePath, volume.Identity);
+        var remaining = UnlockGuard.Remaining(guardKey);
+        if (remaining > TimeSpan.Zero)
+        {
+            throw new UnlockThrottledException(remaining);
+        }
+
+        LuksHeader header;
+        List<byte[]> material;
+        lock (Sync)
+        {
+            using var s = volume.OpenRawStream();
+            header = LuksHeader.Read(s);
+            material = header.ReadKeyMaterial(s);
+        }
+
+        // The key derivation (PBKDF2/Argon2) takes seconds – run it without holding the session lock.
+        LuksPayload? payload;
+        try
+        {
+            payload = header.TryUnlock(secret, material, ct);
+        }
+        finally
+        {
+            foreach (var m in material)
+            {
+                System.Security.Cryptography.CryptographicOperations.ZeroMemory(m);
+            }
+        }
+
+        if (payload == null)
+        {
+            var (delay, failures) = UnlockGuard.RegisterFailure(guardKey);
+            throw new WrongKeyException(delay, failures);
+        }
+
+        UnlockGuard.RegisterSuccess(guardKey);
+        using (payload)
+        lock (Sync)
+        {
+            var cipher = SectorCipher.Create(payload.Cipher, payload.MasterKey);
+            var plain = new DecryptingStream(volume.OpenRawStream(), cipher, payload.Offset, payload.Length, payload.SectorSize, payload.IvTweak);
+            var sparse = SparseStream.FromStream(plain, Ownership.Dispose);
+            _owned.Add(sparse);
+
+            var children = new List<VolumeNode>();
+            var partitionNo = 0;
+            var found = new VolumeManager(sparse).GetLogicalVolumes();
+            var hasLvm = found.Any(v => v.PhysicalVolume == null);
+            foreach (var lv in found)
+            {
+                // With LVM inside, the whole-disk entry is just the physical volume – hide it.
+                if (hasLvm && lv.PhysicalVolume?.VolumeType == PhysicalVolumeType.EntireDisk)
+                {
+                    continue;
+                }
+
+                var kind = lv.PhysicalVolume == null ? Loc.T("vol.lvm")
+                    : lv.PhysicalVolume.VolumeType == PhysicalVolumeType.EntireDisk ? Loc.T("vol.decrypted")
+                    : Loc.T("vol.partition", ++partitionNo);
+                var node = new VolumeNode(this, lv, kind, volume.DiskLabel) { Parent = volume };
+                node.Initialize();
+                children.Add(node);
+            }
+
+            var index = Volumes.IndexOf(volume);
+            Volumes.InsertRange(index + 1, children);
+            volume.MarkUnlocked(children);
+            return children;
+        }
     }
 
     public void Dispose()

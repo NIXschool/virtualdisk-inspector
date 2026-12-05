@@ -1,7 +1,7 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="VirtualDiskInspector.Desktop.App"
-             RequestedThemeVariant="Light">
+             RequestedThemeVariant="Default">
     <Application.Styles>
         <FluentTheme />
         <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
@@ -25,17 +25,54 @@
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
         <Style Selector="TextBlock.muted">
-            <Setter Property="Foreground" Value="#6B7280" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
         </Style>
         <Style Selector="DataGridCell">
             <Setter Property="MinHeight" Value="28" />
         </Style>
     </Application.Styles>
     <Application.Resources>
-        <FontFamily x:Key="MonoFont">DejaVu Sans Mono, Liberation Mono, Noto Mono, Cascadia Mono, Consolas, monospace</FontFamily>
-        <SolidColorBrush x:Key="PaneBrush" Color="#F7F8FA" />
-        <SolidColorBrush x:Key="LineBrush" Color="#E3E5E8" />
-        <SolidColorBrush x:Key="AccentBrush" Color="#1565C0" />
-        <SolidColorBrush x:Key="MutedBrush" Color="#6B7280" />
+        <ResourceDictionary>
+            <FontFamily x:Key="MonoFont">DejaVu Sans Mono, Liberation Mono, Noto Mono, Cascadia Mono, Consolas, monospace</FontFamily>
+            <!-- Palette per theme variant (light/dark), referenced via DynamicResource. -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="ContentBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="PaneBrush" Color="#F7F8FA" />
+                    <SolidColorBrush x:Key="LineBrush" Color="#E3E5E8" />
+                    <SolidColorBrush x:Key="MutedBrush" Color="#6B7280" />
+                    <SolidColorBrush x:Key="AccentBrush" Color="#1565C0" />
+                    <SolidColorBrush x:Key="TextBrush" Color="#1F2328" />
+                    <SolidColorBrush x:Key="CardBrush" Color="#F7F9FC" />
+                    <SolidColorBrush x:Key="CardBorderBrush" Color="#B6C2D1" />
+                    <SolidColorBrush x:Key="ImageBackBrush" Color="#EEF0F3" />
+                    <SolidColorBrush x:Key="EditorBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="LineNumberBrush" Color="#9AA0A6" />
+                    <SolidColorBrush x:Key="WarnBackBrush" Color="#FFF8E6" />
+                    <SolidColorBrush x:Key="WarnBorderBrush" Color="#F2D7A0" />
+                    <SolidColorBrush x:Key="WarnTextBrush" Color="#5F4B1E" />
+                    <SolidColorBrush x:Key="WarnIconBrush" Color="#B7791F" />
+                    <SolidColorBrush x:Key="GreenBrush" Color="#2E7D32" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="ContentBrush" Color="#1E1F22" />
+                    <SolidColorBrush x:Key="PaneBrush" Color="#26282C" />
+                    <SolidColorBrush x:Key="LineBrush" Color="#3A3D42" />
+                    <SolidColorBrush x:Key="MutedBrush" Color="#9AA3AE" />
+                    <SolidColorBrush x:Key="AccentBrush" Color="#6CB0F7" />
+                    <SolidColorBrush x:Key="TextBrush" Color="#E6E7E9" />
+                    <SolidColorBrush x:Key="CardBrush" Color="#26282C" />
+                    <SolidColorBrush x:Key="CardBorderBrush" Color="#4A5260" />
+                    <SolidColorBrush x:Key="ImageBackBrush" Color="#2B2D31" />
+                    <SolidColorBrush x:Key="EditorBrush" Color="#1B1C1F" />
+                    <SolidColorBrush x:Key="LineNumberBrush" Color="#6B7280" />
+                    <SolidColorBrush x:Key="WarnBackBrush" Color="#3A2F1A" />
+                    <SolidColorBrush x:Key="WarnBorderBrush" Color="#6B5320" />
+                    <SolidColorBrush x:Key="WarnTextBrush" Color="#E8D3A2" />
+                    <SolidColorBrush x:Key="WarnIconBrush" Color="#E0A946" />
+                    <SolidColorBrush x:Key="GreenBrush" Color="#66BB6A" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>
