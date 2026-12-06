@@ -10,6 +10,14 @@ entfernte, veränderte Dateien, PDF-Bericht). Das Image wird nie verändert.
 
 Eine Idee von David Moes & Gerard Grommek · [NIXschool.com](https://nixschool.com) · info@nixschool.com
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/main-dark-de.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/main-light-de.png">
+    <img src="docs/images/main-light-de.png" width="900" alt="VirtualDisk Inspector: entsperrtes LUKS-Volume mit LVM, Dateiliste und Bildvorschau">
+  </picture>
+</p>
+
 ## Downloads
 
 | Plattform | Datei | Hinweis |

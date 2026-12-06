@@ -11,6 +11,14 @@ BitLocker volumes can be unlocked, and two disks can be compared (added, removed
 
 An idea by David Moes & Gerard Grommek · [NIXschool.com](https://nixschool.com) · info@nixschool.com
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/main-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/main-light.png">
+    <img src="docs/images/main-light.png" width="900" alt="VirtualDisk Inspector: unlocked LUKS volume with LVM, file list and image preview">
+  </picture>
+</p>
+
 ## Downloads
 
 | Platform | File | Notes |
