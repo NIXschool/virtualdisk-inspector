@@ -1,0 +1,24 @@
+name: Feature request / Wunsch
+description: Suggest an idea or improvement / Idee oder Verbesserung vorschlagen
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case / Problem oder Anwendungsfall
+      description: What would you like to do? / Was möchtest du erreichen?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution / Vorgeschlagene Lösung
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives / Alternativen
+  - type: input
+    id: formats
+    attributes:
+      label: Formats involved (if any) / Betroffene Formate
+      placeholder: "QCOW2, BitLocker, ZFS …"

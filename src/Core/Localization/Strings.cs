@@ -313,5 +313,6 @@ internal static class Strings
         ["theme.system"] = ["Automatic (system)", "Automatisch (System)", "Automatique (système)", "Automático (sistema)", "Automatico (sistema)", "Αυτόματα (σύστημα)"],
         ["theme.light"] = ["Light", "Hell", "Clair", "Claro", "Chiaro", "Φωτεινό"],
         ["theme.dark"] = ["Dark", "Dunkel", "Sombre", "Oscuro", "Scuro", "Σκοτεινό"],
+        ["about.license"] = ["MIT License", "MIT-Lizenz", "Licence MIT", "Licencia MIT", "Licenza MIT", "Άδεια MIT"],
     };
 }

@@ -12,7 +12,7 @@ public partial class AboutWindow : Window
         InitializeComponent();
         var version = typeof(AboutWindow).Assembly.GetName().Version?.ToString(3) ?? "?";
         VersionText.Text = Loc.T("about.platformLinux", version, Environment.Version.ToString(2), System.Runtime.InteropServices.RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant());
-        CopyrightText.Text = $"© {DateTime.Now.Year} David Moes & Gerard Grommek · NIXschool.com";
+        CopyrightText.Text = $"© {DateTime.Now.Year} David Moes & Gerard Grommek · NIXschool.com · " + Loc.T("about.license");
         ComponentList.ItemsSource = Licenses.Shared.Concat(Licenses.Linux).ToList();
         ComponentList.SelectedIndex = 0;
     }

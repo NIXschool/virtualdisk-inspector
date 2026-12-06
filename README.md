@@ -101,7 +101,11 @@ Test hook (both GUIs): `--screenshot out.png <image> [--nav /path] [--select nam
 [--unlock-dialog] [--lang xx] [--theme light|dark] [--switch-theme light|dark]`; on Linux with `xvfb-run`.
 `VDI_TEST_PASSWORD` (environment, screenshot mode only) unlocks the first encrypted volume.
 
-## Licenses & disclaimer
+## License & disclaimer
+
+VirtualDisk Inspector is licensed under the [MIT License](LICENSE). Contributions are welcome – see
+[CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [SECURITY.md](SECURITY.md) and
+[ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 Third-party components: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) (also in the app: *Info & licenses*, F1).
 

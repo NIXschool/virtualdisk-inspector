@@ -1,6 +1,6 @@
 # Third-party notices
 
-VirtualDisk Inspector – an idea by David Moes & Gerard Grommek · [NIXschool.com](https://nixschool.com) · info@nixschool.com
+VirtualDisk Inspector – an idea by David Moes & Gerard Grommek · [NIXschool.com](https://nixschool.com) · info@nixschool.com – licensed under the [MIT License](LICENSE).
 
 The application bundles the following third-party components (full license texts are also shown in the app under *Info & Lizenzen*, F1):
 

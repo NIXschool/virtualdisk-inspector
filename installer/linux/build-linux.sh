@@ -26,7 +26,7 @@ cp -f "$OUT/vdinspect" "dist/vdinspect-$VERSION-linux-x64"
 NAME="VirtualDiskInspector-$VERSION-linux-x64"
 T="$STAGE/$NAME"; mkdir -p "$T/icons"; chmod 755 "$STAGE" "$T" "$T/icons"
 install -m 755 "$OUT/virtualdisk-inspector" "$OUT/vdinspect" "$HERE/install.sh" "$T/"
-install -m 644 README.md README.de.md DISCLAIMER.md THIRD-PARTY-NOTICES.md "$HERE/virtualdisk-inspector.desktop" "$T/"
+install -m 644 README.md README.de.md LICENSE DISCLAIMER.md THIRD-PARTY-NOTICES.md "$HERE/virtualdisk-inspector.desktop" "$T/"
 install -m 644 "$HERE"/icon-*.png "$T/icons/"
 tar -C "$STAGE" --owner=0 --group=0 -czf "dist/$NAME.tar.gz" "$NAME"
 
@@ -40,7 +40,7 @@ ln -s /opt/virtualdisk-inspector/vdinspect "$P/usr/bin/vdinspect"
 install -D -m 644 "$HERE/virtualdisk-inspector.desktop" "$P/usr/share/applications/virtualdisk-inspector.desktop"
 for s in 48 64 128 256 512; do install -D -m 644 "$HERE/icon-$s.png" "$P/usr/share/icons/hicolor/${s}x${s}/apps/virtualdisk-inspector.png"; done
 DOC="$P/usr/share/doc/virtualdisk-inspector"; mkdir -p "$DOC"
-install -m 644 README.md README.de.md DISCLAIMER.md THIRD-PARTY-NOTICES.md "$DOC/"
+install -m 644 README.md README.de.md LICENSE DISCLAIMER.md THIRD-PARTY-NOTICES.md "$DOC/"
 cat > "$DOC/copyright" <<COPY
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: VirtualDisk Inspector
@@ -48,7 +48,7 @@ Upstream-Contact: NIXschool.com <info@nixschool.com>
 
 Files: *
 Copyright: $(date +%Y) David Moes, Gerard Grommek / NIXschool.com
-License: see DISCLAIMER.md; bundled third-party components see THIRD-PARTY-NOTICES.md
+License: MIT (see LICENSE); bundled third-party components see THIRD-PARTY-NOTICES.md
 COPY
 mkdir -p "$P/DEBIAN"
 find "$P" -type d -exec chmod 755 {} +

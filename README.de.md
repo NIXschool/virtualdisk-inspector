@@ -102,7 +102,11 @@ Test-Modus (beide Oberflächen): `--screenshot out.png <image> [--nav /pfad] [--
 [--unlock-dialog] [--lang xx] [--theme light|dark] [--switch-theme light|dark]`; unter Linux mit `xvfb-run`.
 `VDI_TEST_PASSWORD` (Umgebungsvariable, nur im Screenshot-Modus) entsperrt das erste verschlüsselte Volume.
 
-## Lizenzen & Haftungsausschluss
+## Lizenz & Haftungsausschluss
+
+VirtualDisk Inspector steht unter der [MIT-Lizenz](LICENSE). Beiträge sind willkommen – siehe
+[CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [SECURITY.md](SECURITY.md) und
+[ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 Drittanbieter-Komponenten: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) (auch im Programm: *Info & Lizenzen*, F1).
 

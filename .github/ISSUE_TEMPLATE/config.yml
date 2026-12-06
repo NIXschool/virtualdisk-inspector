@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability / Sicherheitslücke
+    url: https://github.com/NIXschool/virtualdisk-inspector/security/advisories/new
+    about: Please report security problems privately / Sicherheitsprobleme bitte vertraulich melden
+  - name: Contact / Kontakt
+    url: mailto:info@nixschool.com
+    about: General questions / Allgemeine Fragen – info@nixschool.com

@@ -20,7 +20,7 @@ if [ $UNINSTALL = 1 ]; then
 fi
 mkdir -p "$APP" "$BIN" "$SHARE/applications"
 install -m 755 virtualdisk-inspector vdinspect "$APP/"
-install -m 644 README.md README.de.md DISCLAIMER.md THIRD-PARTY-NOTICES.md "$APP/" 2>/dev/null || true
+install -m 644 README.md README.de.md LICENSE DISCLAIMER.md THIRD-PARTY-NOTICES.md "$APP/" 2>/dev/null || true
 ln -sf "$APP/virtualdisk-inspector" "$BIN/virtualdisk-inspector"
 ln -sf "$APP/vdinspect" "$BIN/vdinspect"
 for s in 48 64 128 256 512; do

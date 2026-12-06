@@ -1,0 +1,56 @@
+name: Bug report / Fehlermeldung
+description: Something does not work as expected / Etwas funktioniert nicht wie erwartet
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Do not attach images with private data and never post passphrases or keys.**
+        Security problems: please report privately (see SECURITY.md).
+        Danke für die Meldung! **Keine Images mit privaten Daten anhängen und niemals Passwörter oder Schlüssel posten.**
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "0.4.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform / Plattform
+      options:
+        - Windows (installer)
+        - Windows (portable)
+        - Linux (.deb)
+        - Linux (AppImage)
+        - Linux (tar.gz)
+        - Command line / Kommandozeile (vdinspect)
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system / Betriebssystem
+      placeholder: "Windows 11 24H2 / Ubuntu 24.04 / …"
+  - type: input
+    id: image
+    attributes:
+      label: Image format and file system / Image-Format und Dateisystem
+      placeholder: "VMDK streamOptimized (OVF), ext4 on LVM, LUKS2 …"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / Was ist passiert?
+      description: Steps to reproduce, expected and actual result / Schritte, erwartetes und tatsächliches Ergebnis
+    validations:
+      required: true
+  - type: textarea
+    id: info
+    attributes:
+      label: Output of `vdinspect info <image>` (optional)
+      render: text
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots, error messages / Screenshots, Fehlermeldungen
