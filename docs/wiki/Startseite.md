@@ -16,6 +16,7 @@ starten**. Verschlüsselte **LUKS**- und **BitLocker**-Volumes lassen sich entsp
 - [Installation](Installation-de) – Windows-Installer/portabel, Linux .deb/AppImage/tar.gz
 - [Bedienung](Bedienung) – Öffnen, Durchsuchen, Vorschau, Suche, Entpacken, Darstellung, Sprachen
 - [Verschlüsselte Volumes](Verschluesselte-Volumes) – LUKS1/LUKS2, BitLocker, Schlüsseldateien, Brute-Force-Bremse
+- [Archive](Archive) – ZIP, 7z, RAR, TAR, .tar.gz …, passwortgeschützte Archive, als .tar.gz speichern
 - [Volumes vergleichen](Vergleichen) – Unterschiede zwischen zwei Disks, schnell oder per SHA-256, Bericht als PDF/HTML/CSV/JSON
 - [Kommandozeile](Kommandozeile) – `vdinspect` mit Beispielen
 - [FAQ & Problemlösung](FAQ-de)
@@ -28,6 +29,7 @@ starten**. Verschlüsselte **LUKS**- und **BitLocker**-Volumes lassen sich entsp
 | Volumes | MBR, GPT, LVM2 |
 | Dateisysteme | ext2/3/4, XFS, Btrfs, NTFS, FAT, HFS+, SquashFS, ISO 9660, UDF |
 | Verschlüsselung | LUKS1/LUKS2 (PBKDF2, Argon2; AES-XTS, AES-CBC-ESSIV), LUKS-verschlüsseltes QCOW2, BitLocker inkl. To Go (Passwort, Wiederherstellungsschlüssel, .BEK) |
+| Archive | ZIP, 7z, RAR, TAR, .tar.gz/.bz2/.xz/.zst, einzelne .gz/.bz2/.xz/.zst – auch passwortgeschützt; Speichern als .tar.gz/.tar.zst/.zip |
 | Vergleich | zwei Volumes, schnell (Metadaten) oder gründlich (SHA-256), Zeilenvergleich für Textdateien, Export als PDF/HTML/CSV/JSON |
 | Plattformen | Windows 10/11 x64, Linux x64 – eigenständig, kein .NET nötig |
 | Sprachen | English, Deutsch, Français, Español, Italiano, Ελληνικά |

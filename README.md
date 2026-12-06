@@ -5,7 +5,8 @@
 **English** · [Deutsch](README.de.md)
 
 Read-only explorer for virtual disk images on **Windows and Linux**: open an image, browse its file systems,
-preview files and extract single files or whole directory trees – without starting a VM. Encrypted LUKS and
+preview files and extract single files or whole directory trees – without starting a VM. Archives (ZIP, 7z, RAR,
+TAR, .tar.gz …) open the same way, also inside images. Encrypted LUKS and
 BitLocker volumes can be unlocked, and two disks can be compared (added, removed, changed files, PDF report). The image is never modified.
 
 An idea by David Moes & Gerard Grommek · [NIXschool.com](https://nixschool.com) · info@nixschool.com
@@ -31,6 +32,7 @@ All builds are self-contained – no .NET installation required. Linux needs X11
 | Containers | VMDK (monolithic, split, **streamOptimized**/OVF exports), OVA (opened directly), OVF (all referenced disks), VHD, VHDX, VDI, **QCOW2** (v2/v3, compressed, backing files, LUKS-encrypted), raw (.img/.dd/.bin), ISO, DMG, XVA |
 | Volumes | MBR, GPT, **LVM2** (also spanning several disks), whole-disk file systems |
 | File systems | ext2/3/4, XFS, Btrfs, NTFS, FAT, HFS+, SquashFS, ISO 9660, UDF |
+| Archives | ZIP, 7z, RAR (4/5), TAR, .tar.gz/.tgz, .tar.bz2, .tar.xz, .tar.zst, single .gz/.bz2/.xz/.zst – also password protected (ZIP AES/ZipCrypto, 7z AES, RAR incl. encrypted file names) |
 | Encryption | **LUKS1/LUKS2**, LUKS-encrypted QCOW2 (passphrase or key file) and **BitLocker** incl. BitLocker To Go (password, recovery key or .BEK file) |
 
 Not supported: QCOW2 with legacy AES encryption or external data file, BitLocker of Windows Vista, TPM-only BitLocker
@@ -43,6 +45,8 @@ Not supported: QCOW2 with legacy AES encryption or external data file, BitLocker
 - Preview: images, text/config/code with syntax highlighting, `.gz` text (rotated logs, man pages), hex view for binaries.
 - Extract selection, folder or whole volume: optional full source path, overwrite/skip/rename, progress and cancel, report of renamed/skipped entries.
 - Recursive search with wildcards, raw export of a volume as `.img`.
+- **Save as archive:** files and folders can be saved directly as one `.tar.gz`, `.tar.zst`, `.tar` or `.zip` instead of single files – TAR keeps Unix permissions, owners and symbolic links, also on Windows.
+- Archives and disk images *inside* a volume open with a double-click as a further level (e.g. a backup `.tar.gz` on a server image).
 - **Compare** two volumes (quick or SHA-256) with line diff and PDF/HTML/CSV/JSON report – see below.
 - Mouse back/forward buttons (and Alt+←/→) navigate the history; back goes one folder up when there is no history.
 - Double-click opens a temporary copy with the associated program.
@@ -114,6 +118,7 @@ vdinspect extract <image> <vol> <path>... -o <target> [--full-path] [--skip|--re
 vdinspect export-volume <image> <vol> <target.img>
 vdinspect export-disk   <image> <disk> <target.img>
 vdinspect extract-all <image> [-o <target>] [--skip|--rename]
+vdinspect pack    <image> <vol> <path>... -o <file.tar.gz|.tar.zst|.tar|.zip> [--full-path]
 vdinspect diff    <imageA> <vol> <imageB> <vol> [--thorough] [--preset auto|linux|windows|none]
                   [--ignore <pattern>]... [--json <file>] [--csv <file>] [--report <file.pdf|.html>]
 

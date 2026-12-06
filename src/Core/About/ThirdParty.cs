@@ -43,6 +43,8 @@ public static class Licenses
             "https://github.com/oleg-st/ZstdSharp", "tp.zstd"),
         new("lzo.net", "0.0.6", "MIT", "Copyright (c) 2017 Bianco Veigel",
             "https://github.com/zivillian/lzo.net", "tp.lzo"),
+        new("SharpCompress", "0.50.12", "MIT", "Copyright (c) 2014 Adam Hathcock\nCopyright (c) 2000 - 2011 The Legion Of The Bouncy Castle (http://www.bouncycastle.org)",
+            "https://github.com/adamhathcock/sharpcompress", "tp.sharpcompress"),
         new("DiffPlex", "1.7.2", "Apache-2.0", "Copyright (c) Matthew Manela and contributors",
             "https://github.com/mmanela/diffplex", "tp.diffplex"),
         new("PDFsharp & MigraDoc", "6.2.4", "MIT", "Copyright (c) 2001-2025 empira Software GmbH, Troisdorf (Cologne Area), Germany",

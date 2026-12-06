@@ -5,7 +5,7 @@
 [English](README.md) · **Deutsch**
 
 Virtuelle Festplatten unter **Windows und Linux** öffnen, durchsuchen, Dateien ansehen und einzelne Dateien oder ganze
-Ordner entpacken – ohne eine VM zu starten. Verschlüsselte LUKS- und BitLocker-Volumes lassen sich entsperren, und zwei Disks lassen sich vergleichen (hinzugefügte,
+Ordner entpacken – ohne eine VM zu starten. Archive (ZIP, 7z, RAR, TAR, .tar.gz …) öffnen sich genauso, auch innerhalb von Images. Verschlüsselte LUKS- und BitLocker-Volumes lassen sich entsperren, und zwei Disks lassen sich vergleichen (hinzugefügte,
 entfernte, veränderte Dateien, PDF-Bericht). Das Image wird nie verändert.
 
 Eine Idee von David Moes & Gerard Grommek · [NIXschool.com](https://nixschool.com) · info@nixschool.com
@@ -31,6 +31,7 @@ Alle Builds sind eigenständig – kein installiertes .NET nötig. Linux braucht
 | Container | VMDK (monolithisch, gesplittet, **streamOptimized**/OVF-Exporte), OVA (direkt geöffnet), OVF (alle referenzierten Disks), VHD, VHDX, VDI, **QCOW2** (v2/v3, komprimiert, Backing-Files, LUKS-verschlüsselt), Raw (.img/.dd/.bin), ISO, DMG, XVA |
 | Volumes | MBR, GPT, **LVM2** (auch über mehrere Disks), Dateisysteme ohne Partitionstabelle |
 | Dateisysteme | ext2/3/4, XFS, Btrfs, NTFS, FAT, HFS+, SquashFS, ISO 9660, UDF |
+| Archive | ZIP, 7z, RAR (4/5), TAR, .tar.gz/.tgz, .tar.bz2, .tar.xz, .tar.zst, einzelne .gz/.bz2/.xz/.zst – auch passwortgeschützt (ZIP AES/ZipCrypto, 7z AES, RAR inkl. verschlüsselter Dateinamen) |
 | Verschlüsselung | **LUKS1/LUKS2**, LUKS-verschlüsseltes QCOW2 (Passwort oder Schlüsseldatei) und **BitLocker** inkl. BitLocker To Go (Passwort, Wiederherstellungsschlüssel oder .BEK-Datei) |
 
 Nicht unterstützt: QCOW2 mit alter AES-Verschlüsselung oder externer Datendatei, BitLocker von Windows Vista, BitLocker
@@ -43,6 +44,8 @@ nur mit TPM (dann den Wiederherstellungsschlüssel verwenden).
 - Vorschau: Bilder, Text/Konfiguration/Code mit Syntax-Hervorhebung, `.gz`-Texte (rotierte Logs, Manpages), Hex-Ansicht für Binärdateien.
 - Auswahl, Ordner oder ganzes Volume entpacken: optional mit vollständigem Pfad, Überschreiben/Überspringen/Umbenennen, Fortschritt und Abbrechen, Protokoll umbenannter/übersprungener Einträge.
 - Rekursive Suche mit Platzhaltern, Rohabbild-Export eines Volumes als `.img`.
+- **Als Archiv speichern:** Dateien und Ordner lassen sich direkt als eine `.tar.gz`, `.tar.zst`, `.tar` oder `.zip` speichern statt als einzelne Dateien – TAR behält Unix-Rechte, Besitzer und Symlinks, auch unter Windows.
+- Archive und Disk-Images *innerhalb* eines Volumes öffnen sich per Doppelklick als weitere Ebene (z. B. ein Backup-`.tar.gz` auf einem Server-Image).
 - Zwei Volumes **vergleichen** (schnell oder per SHA-256) mit Zeilenvergleich und Bericht als PDF/HTML/CSV/JSON – siehe unten.
 - Maus-Zurück/Vor-Tasten (und Alt+←/→) navigieren im Verlauf; Zurück geht ohne Verlauf einen Ordner nach oben.
 - Doppelklick öffnet eine temporäre Kopie mit dem zugeordneten Programm.
@@ -116,6 +119,7 @@ vdinspect extract <image> <vol> <pfad>... -o <ziel> [--full-path] [--skip|--rena
 vdinspect export-volume <image> <vol> <ziel.img>
 vdinspect export-disk   <image> <disk> <ziel.img>
 vdinspect extract-all <image> [-o <ziel>] [--skip|--rename]
+vdinspect pack    <image> <vol> <pfad>... -o <datei.tar.gz|.tar.zst|.tar|.zip> [--full-path]
 vdinspect diff    <imageA> <vol> <imageB> <vol> [--thorough] [--preset auto|linux|windows|none]
                   [--ignore <muster>]... [--json <datei>] [--csv <datei>] [--report <datei.pdf|.html>]
 

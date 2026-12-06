@@ -14,6 +14,7 @@ vdinspect extract <image> <vol> <path>... -o <target> [--full-path] [--skip|--re
 vdinspect export-volume <image> <vol> <target.img>
 vdinspect export-disk   <image> <disk> <target.img>
 vdinspect extract-all <image> [-o <target>] [--skip|--rename]
+vdinspect pack    <image> <vol> <path>... -o <file.tar.gz|.tar.zst|.tar|.zip> [--full-path]
 vdinspect diff    <imageA> <vol> <imageB> <vol> [--thorough] [--preset auto|linux|windows|none]
                   [--ignore <pattern>]... [--json <file>] [--csv <file>] [--report <file.pdf|.html>]
 ```
@@ -45,6 +46,13 @@ vdinspect extract laptop.vdi 4 /home/user/Documents -o ./docs --ask-password
 
 # Extract everything readable (all volumes) into a folder next to the image
 vdinspect extract-all server.vmdk
+
+# Save /etc and /home as one tar.gz (permissions, owners and links preserved)
+vdinspect pack server.vmdk 1 /etc /home -o backup.tar.gz
+
+# Archives work like images
+vdinspect ls backup.tar.gz 1 /etc
+vdinspect info secret.7z --ask-password
 
 # Save a partition as raw image
 vdinspect export-volume disk.vhdx 2 partition2.img
