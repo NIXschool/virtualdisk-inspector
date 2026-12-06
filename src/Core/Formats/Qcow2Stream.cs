@@ -1,13 +1,15 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
+using VirtualDiskInspector.Core.Crypto;
 
 namespace VirtualDiskInspector.Core.Formats;
 
 /// <summary>
 /// Read-only view of the guest disk inside a QEMU QCOW2 image (versions 2 and 3).
-/// Supports zlib/zstd compressed clusters, zero clusters, extended L2 entries (sub-clusters) and backing-file chains.
-/// Not supported: encryption, external data files. Internal snapshots are ignored (the active state is read).
+/// Supports zlib/zstd compressed clusters, zero clusters, extended L2 entries (sub-clusters), backing-file chains and
+/// LUKS encryption (the embedded LUKS header is unlocked by the caller, see <see cref="OpenLuksRegion"/>).
+/// Not supported: legacy AES encryption, external data files. Internal snapshots are ignored (the active state is read).
 /// Format: https://gitlab.com/qemu-project/qemu/-/blob/master/docs/interop/qcow2.txt
 /// </summary>
 public sealed class Qcow2Stream : Stream
@@ -32,6 +34,7 @@ public sealed class Qcow2Stream : Stream
     private long _cachedCompressedKey = -1;
     private byte[]? _cachedCompressed;
     private long _position;
+    private ISectorCipher? _cipher;
 
     private Qcow2Stream(Stream file, bool ownsFile, int clusterBits, long size, ulong[] l1, bool extendedL2, bool zstd, Stream? backing, int version, string? backingName)
     {
@@ -51,12 +54,25 @@ public sealed class Qcow2Stream : Stream
 
     public int Version { get; }
 
+    /// <summary>LUKS-encrypted image: data clusters can only be read after <see cref="SetDecryption"/>.</summary>
+    public bool IsEncrypted { get; private init; }
+
+    public long LuksOffset { get; private init; }
+
+    public long LuksLength { get; private init; }
+
     public int ClusterSize => _clusterSize;
 
     public string? BackingFileName { get; }
 
     /// <summary>Format description for the UI, e.g. "QCOW2 v3 · 64 KiB clusters · backing file".</summary>
-    public string Description => $"QCOW2 v{Version}" + (BackingFileName != null ? " + backing file" : "");
+    public string Description => $"QCOW2 v{Version}" + (IsEncrypted ? " (LUKS)" : "") + (BackingFileName != null ? " + backing file" : "");
+
+    /// <summary>The embedded LUKS header area (key slots included), for unlocking with the LUKS implementation.</summary>
+    public Stream OpenLuksRegion() => new DiscUtils.Streams.SubStream(_file, LuksOffset, LuksLength);
+
+    /// <summary>Enables decryption of data clusters with the unlocked LUKS master key.</summary>
+    internal void SetDecryption(ISectorCipher cipher) => _cipher = cipher;
 
     public override long Length { get; }
 
@@ -97,17 +113,18 @@ public sealed class Qcow2Stream : Stream
             throw new InvalidDataException($"Invalid QCOW2 cluster size 2^{clusterBits}");
         }
 
-        if (cryptMethod != 0)
+        if (cryptMethod == 1)
         {
-            throw new NotSupportedException(cryptMethod == 2 ? "encrypted QCOW2 (LUKS)" : "encrypted QCOW2 (AES)");
+            throw new NotSupportedException("legacy AES-encrypted QCOW (insecure, deprecated by QEMU)");
         }
 
         var extendedL2 = false;
         var zstd = false;
+        uint headerLength = 72;
         if (version >= 3 && n >= 104)
         {
             var incompatible = BinaryPrimitives.ReadUInt64BigEndian(h.AsSpan(72));
-            var headerLength = BinaryPrimitives.ReadUInt32BigEndian(h.AsSpan(100));
+            headerLength = BinaryPrimitives.ReadUInt32BigEndian(h.AsSpan(100));
             if ((incompatible & (1 << 2)) != 0)
             {
                 throw new NotSupportedException("QCOW2 with external data file");
@@ -123,6 +140,44 @@ public sealed class Qcow2Stream : Stream
             if ((incompatible & ~known) != 0)
             {
                 throw new NotSupportedException($"QCOW2 incompatible features 0x{incompatible:X}");
+            }
+        }
+
+        // Header extensions: we need the location of the LUKS header for encrypted images.
+        long luksOffset = 0, luksLength = 0;
+        if (cryptMethod == 2)
+        {
+            var pos = (long)headerLength;
+            var ext = new byte[16];
+            for (var i = 0; i < 64; i++)
+            {
+                file.Position = pos;
+                if (file.ReadAtLeast(ext, 8, throwOnEndOfStream: false) < 8)
+                {
+                    break;
+                }
+
+                var type = BinaryPrimitives.ReadUInt32BigEndian(ext);
+                var len = BinaryPrimitives.ReadUInt32BigEndian(ext.AsSpan(4));
+                if (type == 0)
+                {
+                    break;
+                }
+
+                if (type == 0x0537BE77 && len >= 16)
+                {
+                    file.Position = pos + 8;
+                    file.ReadExactly(ext);
+                    luksOffset = (long)BinaryPrimitives.ReadUInt64BigEndian(ext);
+                    luksLength = (long)BinaryPrimitives.ReadUInt64BigEndian(ext.AsSpan(8));
+                }
+
+                pos += 8 + ((len + 7) & ~7u);
+            }
+
+            if (luksLength == 0)
+            {
+                throw new InvalidDataException("Encrypted QCOW2 without LUKS header");
             }
         }
 
@@ -167,7 +222,12 @@ public sealed class Qcow2Stream : Stream
             }
         }
 
-        return new Qcow2Stream(file, ownsFile, clusterBits, size, l1, extendedL2, zstd, backing, version, backingName);
+        return new Qcow2Stream(file, ownsFile, clusterBits, size, l1, extendedL2, zstd, backing, version, backingName)
+        {
+            IsEncrypted = cryptMethod == 2,
+            LuksOffset = luksOffset,
+            LuksLength = luksLength,
+        };
     }
 
     private static string ResolveBacking(string name, string? imagePath)
@@ -324,8 +384,30 @@ public sealed class Qcow2Stream : Stream
     private void ReadHost(long hostOffset, Span<byte> dest)
     {
         dest.Clear();
-        _file.Position = hostOffset;
-        _file.ReadAtLeast(dest, dest.Length, throwOnEndOfStream: false); // a truncated file reads as zeros
+        if (!IsEncrypted)
+        {
+            _file.Position = hostOffset;
+            _file.ReadAtLeast(dest, dest.Length, throwOnEndOfStream: false); // a truncated file reads as zeros
+            return;
+        }
+
+        if (_cipher == null)
+        {
+            return; // locked: reads as zeros until unlocked
+        }
+
+        // LUKS in QCOW2 encrypts 512-byte sectors; the IV is the host (physical) sector number.
+        var first = hostOffset & ~511L;
+        var end = (hostOffset + dest.Length + 511) & ~511L;
+        var buf = new byte[end - first];
+        _file.Position = first;
+        _file.ReadAtLeast(buf, buf.Length, throwOnEndOfStream: false);
+        for (var s = 0; s < buf.Length; s += 512)
+        {
+            _cipher.DecryptSector(buf.AsSpan(s, 512), (ulong)((first + s) / 512));
+        }
+
+        buf.AsSpan((int)(hostOffset - first), dest.Length).CopyTo(dest);
     }
 
     private ulong[] GetL2(long offset)
@@ -410,6 +492,7 @@ public sealed class Qcow2Stream : Stream
     {
         if (disposing)
         {
+            _cipher?.Dispose();
             _backing?.Dispose();
             if (_ownsFile)
             {

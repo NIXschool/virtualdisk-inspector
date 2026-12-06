@@ -27,12 +27,12 @@ Alle Builds sind eigenständig – kein installiertes .NET nötig. Linux braucht
 
 | Ebene | Formate |
 |---|---|
-| Container | VMDK (monolithisch, gesplittet, **streamOptimized**/OVF-Exporte), OVA (direkt geöffnet), OVF (alle referenzierten Disks), VHD, VHDX, VDI, **QCOW2** (v2/v3, komprimiert, Backing-Files), Raw (.img/.dd/.bin), ISO, DMG, XVA |
+| Container | VMDK (monolithisch, gesplittet, **streamOptimized**/OVF-Exporte), OVA (direkt geöffnet), OVF (alle referenzierten Disks), VHD, VHDX, VDI, **QCOW2** (v2/v3, komprimiert, Backing-Files, LUKS-verschlüsselt), Raw (.img/.dd/.bin), ISO, DMG, XVA |
 | Volumes | MBR, GPT, **LVM2** (auch über mehrere Disks), Dateisysteme ohne Partitionstabelle |
 | Dateisysteme | ext2/3/4, XFS, Btrfs, NTFS, FAT, HFS+, SquashFS, ISO 9660, UDF |
-| Verschlüsselung | **LUKS1/LUKS2** (Entsperren per Passwort oder Schlüsseldatei); BitLocker wird nur erkannt |
+| Verschlüsselung | **LUKS1/LUKS2** und LUKS-verschlüsseltes QCOW2 (Entsperren per Passwort oder Schlüsseldatei); BitLocker wird nur erkannt |
 
-Nicht unterstützt: verschlüsseltes QCOW2 (vorher mit `qemu-img convert` entschlüsseln), QCOW2 mit externer Datendatei.
+Nicht unterstützt: QCOW2 mit alter AES-Verschlüsselung oder externer Datendatei.
 
 ## Funktionen
 
@@ -43,7 +43,7 @@ Nicht unterstützt: verschlüsseltes QCOW2 (vorher mit `qemu-img convert` entsch
 - Rekursive Suche mit Platzhaltern, Rohabbild-Export eines Volumes als `.img`.
 - Maus-Zurück/Vor-Tasten (und Alt+←/→) navigieren im Verlauf; Zurück geht ohne Verlauf einen Ordner nach oben.
 - Doppelklick öffnet eine temporäre Kopie mit dem zugeordneten Programm.
-- Drag & Drop in den Explorer (Windows; bis 500 MB / 5.000 Dateien; größere Auswahlen über *Entpacken*).
+- Drag & Drop in den Explorer bzw. einen Linux-Dateimanager (bis 500 MB / 5.000 Dateien; größere Auswahlen über *Entpacken*); Images zum Öffnen ins Fenster ziehen.
 - Darstellung: automatisch (folgt dem System), hell oder dunkel – Menü `…` → *Darstellung*, wirkt sofort.
 - Sechs Sprachen: English, Deutsch, Français, Español, Italiano, Ελληνικά – folgt der Systemsprache; Menü `…` → *Sprache* oder `--lang de|en|fr|es|it|el`.
 - Integration: „Öffnen mit“ im Explorer (Windows) bzw. Anwendungsmenü mit MIME-Typen (Linux) – über Installer/.deb oder Menü `…`.

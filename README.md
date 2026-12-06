@@ -28,12 +28,12 @@ All builds are self-contained – no .NET installation required. Linux needs X11
 
 | Layer | Formats |
 |---|---|
-| Containers | VMDK (monolithic, split, **streamOptimized**/OVF exports), OVA (opened directly), OVF (all referenced disks), VHD, VHDX, VDI, **QCOW2** (v2/v3, compressed, backing files), raw (.img/.dd/.bin), ISO, DMG, XVA |
+| Containers | VMDK (monolithic, split, **streamOptimized**/OVF exports), OVA (opened directly), OVF (all referenced disks), VHD, VHDX, VDI, **QCOW2** (v2/v3, compressed, backing files, LUKS-encrypted), raw (.img/.dd/.bin), ISO, DMG, XVA |
 | Volumes | MBR, GPT, **LVM2** (also spanning several disks), whole-disk file systems |
 | File systems | ext2/3/4, XFS, Btrfs, NTFS, FAT, HFS+, SquashFS, ISO 9660, UDF |
-| Encryption | **LUKS1/LUKS2** (unlock with passphrase or key file); BitLocker detected only |
+| Encryption | **LUKS1/LUKS2** and LUKS-encrypted QCOW2 (unlock with passphrase or key file); BitLocker detected only |
 
-Not supported: encrypted QCOW2 (decrypt with `qemu-img convert` first), QCOW2 with external data file.
+Not supported: QCOW2 with legacy AES encryption or external data file.
 
 ## Features
 
@@ -44,7 +44,7 @@ Not supported: encrypted QCOW2 (decrypt with `qemu-img convert` first), QCOW2 wi
 - Recursive search with wildcards, raw export of a volume as `.img`.
 - Mouse back/forward buttons (and Alt+←/→) navigate the history; back goes one folder up when there is no history.
 - Double-click opens a temporary copy with the associated program.
-- Drag & drop into Explorer (Windows; up to 500 MB / 5,000 files; larger selections via *Extract*).
+- Drag & drop into Explorer or a Linux file manager (up to 500 MB / 5,000 files; larger selections via *Extract*), and drop images onto the window to open them.
 - Appearance: automatic (follows the system), light or dark – menu `…` → *Appearance*, switches instantly.
 - Six languages: English, Deutsch, Français, Español, Italiano, Ελληνικά – follows the system language; menu `…` → *Language* or `--lang de|en|fr|es|it|el`.
 - Integration: Explorer *Open with* (Windows) or application menu with MIME types (Linux) – via the installer/.deb or menu `…`.

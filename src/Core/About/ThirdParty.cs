@@ -51,11 +51,11 @@ public static class Licenses
     /// <summary>Components only in the Linux (Avalonia) build.</summary>
     public static readonly ThirdPartyComponent[] Linux =
     [
-        new("Avalonia", "11.3", "MIT", "Copyright (c) AvaloniaUI OÜ and contributors",
+        new("Avalonia", "12.2", "MIT", "Copyright (c) AvaloniaUI OÜ and contributors",
             "https://github.com/AvaloniaUI/Avalonia", "tp.avalonia"),
-        new("Avalonia.Controls.DataGrid", "11.3", "MIT", "Copyright (c) AvaloniaUI OÜ and contributors",
+        new("Avalonia.Controls.DataGrid", "12.1", "MIT", "Copyright (c) AvaloniaUI OÜ and contributors",
             "https://github.com/AvaloniaUI/Avalonia.Controls.DataGrid", "tp.datagrid"),
-        new("AvaloniaEdit", "11.4", "MIT", "Copyright (c) AvaloniaUI OÜ, AlphaSierraPapa for the SharpDevelop Team and contributors",
+        new("AvaloniaEdit", "12.0", "MIT", "Copyright (c) AvaloniaUI OÜ, AlphaSierraPapa for the SharpDevelop Team and contributors",
             "https://github.com/AvaloniaUI/AvaloniaEdit", "tp.avalonedit"),
         new("SkiaSharp / HarfBuzzSharp", "3.x / 8.x", "MIT", "Copyright (c) 2015-2016 Xamarin, Inc., Copyright (c) 2017-2018 Microsoft Corporation",
             "https://github.com/mono/SkiaSharp", "tp.skia"),

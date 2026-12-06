@@ -2,12 +2,14 @@ using System.Collections.ObjectModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using VirtualDiskInspector.Core;
 using VirtualDiskInspector.Core.Localization;
 using VirtualDiskInspector.Core.Preview;
@@ -34,6 +36,10 @@ public partial class MainWindow : Window
     private bool _sortDesc;
     private CancellationTokenSource? _previewCts;
     private CancellationTokenSource? _opCts;
+    private PointerPressedEventArgs? _dragPress;
+    private Point _dragStart;
+    private const long DragByteLimit = 500L * 1024 * 1024;
+    private const int DragFileLimit = 5000;
 
     // DataGrid columns are not name-scoped controls; access them by position (see MainWindow.axaml).
     private DataGridColumn ColName => List.Columns[0];
@@ -70,6 +76,8 @@ public partial class MainWindow : Window
         AddHandler(KeyDownEvent, Window_KeyDown, RoutingStrategies.Tunnel);
         AddHandler(PointerReleasedEvent, Window_PointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(DragDrop.DragOverEvent, Window_DragOver);
+        List.AddHandler(PointerPressedEvent, List_PointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
+        List.AddHandler(PointerMovedEvent, List_PointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(DragDrop.DropEvent, Window_Drop);
         Closing += (_, _) =>
         {
@@ -197,7 +205,7 @@ public partial class MainWindow : Window
     }
 
     private static List<string> GetDroppedImages(DragEventArgs e) =>
-        (e.Data.GetFiles() ?? []).Select(f => f.TryGetLocalPath()).Where(p => p != null && File.Exists(p) && !p.StartsWith(LinuxShell.TempRoot)).Cast<string>().ToList();
+        (e.DataTransfer.TryGetFiles() ?? []).Select(f => f.TryGetLocalPath()).Where(p => p != null && File.Exists(p) && !p.StartsWith(LinuxShell.TempRoot)).Cast<string>().ToList();
 
     // ───────────────────────────── Tree ─────────────────────────────
 
@@ -1489,6 +1497,100 @@ public partial class MainWindow : Window
     }
 
     private void CancelOperation_Click(object? sender, RoutedEventArgs e) => _opCts?.Cancel();
+
+    // ───────────────────────────── Drag & drop to the file manager ─────────────────────────────
+
+    private void List_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        var props = e.GetCurrentPoint(List).Properties;
+        var onRow = (e.Source as Visual)?.FindAncestorOfType<DataGridRow>() != null;
+        _dragPress = props.IsLeftButtonPressed && onRow ? e : null;
+        _dragStart = e.GetPosition(List);
+    }
+
+    private void List_PointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (_dragPress == null || !e.GetCurrentPoint(List).Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+
+        var p = e.GetPosition(List);
+        if (Math.Abs(p.X - _dragStart.X) < 6 && Math.Abs(p.Y - _dragStart.Y) < 6)
+        {
+            return;
+        }
+
+        var press = _dragPress;
+        _dragPress = null;
+        _ = StartDragOutAsync(press);
+    }
+
+    /// <summary>
+    /// File managers need real files, so the selection is extracted to a temp folder first and then offered via XDND
+    /// (text/uri-list). Large selections are refused – the extract dialog handles those with progress.
+    /// </summary>
+    private async Task StartDragOutAsync(PointerPressedEventArgs press)
+    {
+        var vol = CurrentVolume;
+        var items = SelectedEntries().Where(x => x.Error == null && !x.IsSpecial).ToList();
+        if (vol == null || items.Count == 0 || IsBusy)
+        {
+            return;
+        }
+
+        long bytes = 0;
+        var files = 0;
+        foreach (var item in items)
+        {
+            if (item.IsDirectory)
+            {
+                foreach (var e in vol.Walk(item.Path))
+                {
+                    files++;
+                    bytes += e.Length;
+                    if (files > DragFileLimit || bytes > DragByteLimit) break;
+                }
+            }
+            else
+            {
+                files++;
+                bytes += item.Length;
+            }
+
+            if (files > DragFileLimit || bytes > DragByteLimit)
+            {
+                await MessageDialog.ShowAsync(this, Loc.T("drag.tooBig", PathUtil.FormatSize(DragByteLimit), DragFileLimit));
+                return;
+            }
+        }
+
+        var data = new DataTransfer();
+        try
+        {
+            SetStatus(Loc.T("drag.preparing", files));
+            var dir = LinuxShell.NewTempDir();
+            new Extractor(vol).Extract(items, dir);
+            foreach (var path in Directory.EnumerateFileSystemEntries(dir))
+            {
+                IStorageItem? storageItem = Directory.Exists(path)
+                    ? await StorageProvider.TryGetFolderFromPathAsync(path)
+                    : await StorageProvider.TryGetFileFromPathAsync(path);
+                if (storageItem != null)
+                {
+                    data.Add(DataTransferItem.CreateFile(storageItem));
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            SetStatus(Loc.T("drag.failed", ex.Message));
+            return;
+        }
+
+        var result = await DragDrop.DoDragDropAsync(press, data, DragDropEffects.Copy);
+        SetStatus(result == DragDropEffects.None ? Loc.T("drag.cancelled") : Loc.T("drag.copied", items.Count));
+    }
 
     // ───────────────────────────── Menu / misc ─────────────────────────────
 

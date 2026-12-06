@@ -64,6 +64,9 @@ public sealed class VolumeNode
 
     internal Stream OpenRawStream() => _info.Open();
 
+    /// <summary>Set for the placeholder of an encrypted QCOW2 disk: unlocking decrypts the whole disk.</summary>
+    internal (VirtualDisk Disk, Formats.Qcow2Stream Qcow, int DiskIndex)? EncryptedQcow { get; set; }
+
     internal void MarkUnlocked(IEnumerable<VolumeNode> children)
     {
         IsUnlocked = true;
@@ -152,7 +155,7 @@ public sealed class VolumeNode
                 try
                 {
                     var luks = LuksHeader.Read(s);
-                    EncryptionDetails = luks.Description;
+                    EncryptionDetails = (EncryptedQcow != null ? "QCOW2 · " : "") + luks.Description;
                     CanUnlock = SectorCipher.IsSupported(luks.Cipher, out var reason) && luks.ActiveKeySlots > 0;
                     UnlockUnsupportedReason = CanUnlock ? null : (luks.ActiveKeySlots == 0 ? "no active key slot" : reason);
                 }

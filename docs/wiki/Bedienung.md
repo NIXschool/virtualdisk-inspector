@@ -41,7 +41,7 @@ umbenennen), Zielordner danach öffnen. Ein Protokoll listet umbenannte und übe
 - Unter Windows werden ungültige Namen (`: * ? " < > |`, Punkt am Ende, `CON` …) und Groß-/Kleinschreibungs-Kollisionen
   umbenannt, lange Pfade funktionieren.
 - Unter Linux bleiben die Namen unverändert und die Unix-Rechte (rwx) werden übernommen.
-- Unter Windows lassen sich Dateien auch in den Explorer ziehen (bis 500 MB / 5.000 Dateien).
+- Dateien lassen sich auch in den Explorer bzw. einen Linux-Dateimanager ziehen (bis 500 MB / 5.000 Dateien).
 
 ## Darstellung und Sprache
 

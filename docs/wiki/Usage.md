@@ -40,7 +40,7 @@ the target folder afterwards. A report lists renamed and skipped entries.
 - Symlinks are resolved (with loop protection); broken links and device files are skipped.
 - On Windows, invalid names (`: * ? " < > |`, trailing dots, `CON` …) and case collisions are renamed, long paths work.
 - On Linux, names are kept unchanged and the Unix permissions (rwx) are applied.
-- On Windows you can also drag files into Explorer (up to 500 MB / 5,000 files).
+- You can also drag files into Explorer or a Linux file manager (up to 500 MB / 5,000 files).
 
 ## Appearance and language
 

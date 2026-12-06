@@ -19,9 +19,9 @@ Additionally in the Linux build:
 
 | Component | Version | License | Copyright | Used for |
 |---|---|---|---|---|
-| [Avalonia](https://github.com/AvaloniaUI/Avalonia) | 11.3 | MIT | (c) AvaloniaUI OÜ and contributors | cross-platform UI |
-| [Avalonia.Controls.DataGrid](https://github.com/AvaloniaUI/Avalonia.Controls.DataGrid) | 11.3 | MIT | (c) AvaloniaUI OÜ and contributors | file list |
-| [AvaloniaEdit](https://github.com/AvaloniaUI/AvaloniaEdit) | 11.4 | MIT | (c) AvaloniaUI OÜ, AlphaSierraPapa and contributors | text preview |
+| [Avalonia](https://github.com/AvaloniaUI/Avalonia) | 12.2 | MIT | (c) AvaloniaUI OÜ and contributors | cross-platform UI |
+| [Avalonia.Controls.DataGrid](https://github.com/AvaloniaUI/Avalonia.Controls.DataGrid) | 12.1 | MIT | (c) AvaloniaUI OÜ and contributors | file list |
+| [AvaloniaEdit](https://github.com/AvaloniaUI/AvaloniaEdit) | 12.0 | MIT | (c) AvaloniaUI OÜ, AlphaSierraPapa and contributors | text preview |
 | [SkiaSharp / HarfBuzzSharp](https://github.com/mono/SkiaSharp) | 3.x / 8.x | MIT | (c) Xamarin Inc., Microsoft Corporation | rendering |
 | [Tmds.DBus](https://github.com/tmds/Tmds.DBus) | 0.x | MIT | (c) Tom Deseyn | desktop integration |
 | [Inter](https://github.com/rsms/inter) (font) | 4.x | OFL-1.1 | (c) The Inter Project Authors | UI font |

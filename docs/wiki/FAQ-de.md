@@ -13,7 +13,7 @@ oder es ist eine Swap-Partition. Rechtsklick → *Als Rohabbild (.img) speichern
 **„LVM-PV (Volume-Gruppe unvollständig?)“** – die LVM-Volume-Gruppe erstreckt sich über mehrere Disks. Statt einer
 einzelnen `.vmdk` die `.ovf` (bzw. alle Disks der VM) öffnen.
 
-**QCOW2-Images** (Proxmox, KVM/libvirt) werden unterstützt, auch komprimierte Images und Backing-File-Ketten – die Basis-Dateien müssen im selben Ordner liegen. Verschlüsseltes QCOW2 wird noch nicht unterstützt: vorher mit `qemu-img convert` in ein unverschlüsseltes Image umwandeln.
+**QCOW2-Images** (Proxmox, KVM/libvirt) werden unterstützt, auch komprimierte Images und Backing-File-Ketten – die Basis-Dateien müssen im selben Ordner liegen. LUKS-verschlüsselte QCOW2-Images werden wie andere verschlüsselte Volumes entsperrt (Doppelklick auf „Verschlüsselte QCOW2-Disk“).
 
 **BitLocker**-Volumes werden erkannt, lassen sich aber noch nicht entsperren. Vorher unter Windows entsperren bzw.
 entschlüsseln (`manage-bde -off`).

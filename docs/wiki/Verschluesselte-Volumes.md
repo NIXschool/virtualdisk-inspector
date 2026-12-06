@@ -19,7 +19,7 @@ und das Root-Dateisystem wird geöffnet. Kommandozeile: siehe [Kommandozeile](Ko
 
 | | |
 |---|---|
-| Versionen | LUKS1, LUKS2 |
+| Versionen | LUKS1, LUKS2, LUKS-verschlüsseltes QCOW2 |
 | Schlüsselableitung | PBKDF2 (SHA-1/256/384/512), Argon2i, Argon2id |
 | Verschlüsselung | aes-xts-plain64/plain, aes-cbc-essiv:sha256, aes-cbc-plain64/plain |
 | Sektorgrößen | 512 und 4096 Byte |

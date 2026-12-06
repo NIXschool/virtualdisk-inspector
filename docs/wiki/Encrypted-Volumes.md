@@ -18,7 +18,7 @@ root file system is opened. Command line: see [Command line](Command-Line).
 
 | | |
 |---|---|
-| Versions | LUKS1, LUKS2 |
+| Versions | LUKS1, LUKS2, LUKS-encrypted QCOW2 |
 | Key derivation | PBKDF2 (SHA-1/256/384/512), Argon2i, Argon2id |
 | Ciphers | aes-xts-plain64/plain, aes-cbc-essiv:sha256, aes-cbc-plain64/plain |
 | Sector sizes | 512 and 4096 bytes |

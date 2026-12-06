@@ -189,6 +189,7 @@ public sealed class ImageSession : IDisposable
 
     /// <summary>Format labels for disks that DiscUtils sees as raw (e.g. QCOW2, decoded by our own reader).</summary>
     private readonly Dictionary<VirtualDisk, string> _formatLabels = [];
+    private readonly Dictionary<VirtualDisk, Qcow2Stream> _encryptedQcow = [];
 
     /// <summary>Opens a disk from a stream, choosing the format by content signature first, then by name.</summary>
     private VirtualDisk OpenDiskStream(Stream s, string name)
@@ -206,6 +207,11 @@ public sealed class ImageSession : IDisposable
                 var qcow = Qcow2Stream.Open(s, ownsFile: false, File.Exists(name) ? name : null);
                 var disk = new DiscUtils.Raw.Disk(SparseStream.FromStream(qcow, Ownership.Dispose), Ownership.Dispose);
                 _formatLabels[disk] = qcow.Description;
+                if (qcow.IsEncrypted)
+                {
+                    _encryptedQcow[disk] = qcow;
+                }
+
                 return disk;
             }
             catch (NotSupportedException ex)
@@ -276,6 +282,19 @@ public sealed class ImageSession : IDisposable
         // LVM logical volumes come from a combined manager, because a volume group may span several disks.
         for (var i = 0; i < _disks.Count; i++)
         {
+            if (_encryptedQcow.TryGetValue(_disks[i], out var qcow))
+            {
+                // Encrypted QCOW2: the disk content is unreadable until unlocked. Present the embedded LUKS header as an
+                // encrypted "volume", so the normal unlock flow (dialog, brute-force brake) applies.
+                var disk = _disks[i];
+                var info = new LogicalVolumeInfo(Guid.NewGuid(), null!, () => SparseStream.FromStream(qcow.OpenLuksRegion(), Ownership.Dispose),
+                    qcow.Length, 0, LogicalVolumeStatus.Healthy, "QCOW2-LUKS:" + Disks[i].Label); // length shown = disk size
+                var node = new VolumeNode(this, info, Loc.T("vol.qcowEncrypted"), _disks.Count > 1 ? Disks[i].Label : null) { EncryptedQcow = (disk, qcow, i) };
+                node.Initialize();
+                Volumes.Add(node);
+                continue;
+            }
+
             var partitionNo = 0;
             foreach (var lv in new VolumeManager(_disks[i]).GetLogicalVolumes().Where(v => v.PhysicalVolume != null))
             {
@@ -353,6 +372,31 @@ public sealed class ImageSession : IDisposable
         }
 
         UnlockGuard.RegisterSuccess(guardKey);
+        if (volume.EncryptedQcow is { } enc)
+        {
+            using (payload)
+            lock (Sync)
+            {
+                enc.Qcow.SetDecryption(SectorCipher.Create(payload.Cipher, payload.MasterKey));
+                var qcowChildren = new List<VolumeNode>();
+                var partNo = 0;
+                var label = _disks.Count > 1 ? Disks[enc.DiskIndex].Label : null;
+                foreach (var lv in new VolumeManager(enc.Disk).GetLogicalVolumes())
+                {
+                    var kind = lv.PhysicalVolume == null ? Loc.T("vol.lvm")
+                        : lv.PhysicalVolume.VolumeType == PhysicalVolumeType.EntireDisk ? Loc.T("vol.wholeDisk")
+                        : Loc.T("vol.partition", ++partNo);
+                    var node = new VolumeNode(this, lv, kind, label) { Parent = volume };
+                    node.Initialize();
+                    qcowChildren.Add(node);
+                }
+
+                Volumes.InsertRange(Volumes.IndexOf(volume) + 1, qcowChildren);
+                volume.MarkUnlocked(qcowChildren);
+                return qcowChildren;
+            }
+        }
+
         using (payload)
         lock (Sync)
         {
