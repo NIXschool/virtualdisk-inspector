@@ -28,6 +28,7 @@
     <PackageReference Include="LTRData.DiscUtils.Udf" Version="1.0.92" />
     <PackageReference Include="LTRData.DiscUtils.Swap" Version="1.0.92" />
     <PackageReference Include="PDFsharp-MigraDoc" Version="6.2.4" />
+    <PackageReference Include="SharpCompress" Version="0.50.12" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
   </ItemGroup>
   <ItemGroup>

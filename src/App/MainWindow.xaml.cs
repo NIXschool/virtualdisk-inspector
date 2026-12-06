@@ -247,9 +247,13 @@ public partial class MainWindow : Window
             menu.Items.Add(extractAll);
         }
 
-        var raw = new MenuItem { Header = Loc.T("menu.exportRaw") };
-        raw.Click += (_, _) => ExportRawVolume(vol);
-        menu.Items.Add(raw);
+        if (vol.CanExportRaw)
+        {
+            var raw = new MenuItem { Header = Loc.T("menu.exportRaw") };
+            raw.Click += (_, _) => ExportRawVolume(vol);
+            menu.Items.Add(raw);
+        }
+
         item.ContextMenu = menu;
         foreach (var child in vol.Children)
         {
@@ -863,6 +867,13 @@ public partial class MainWindow : Window
             if (file == null)
             {
                 throw new IOException(Loc.T("status.extractFailedFile"));
+            }
+
+            if (!withDialog && ImageSession.IsSupportedFile(file))
+            {
+                // disk image or archive inside the volume: open it here as a further level
+                await OpenImagesAsync([file]);
+                return;
             }
 
             if (withDialog)

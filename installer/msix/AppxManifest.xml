@@ -76,6 +76,45 @@
             <desktop5:ItemType Type=".xva">
               <desktop5:Verb Id="VirtualDiskInspector" Clsid="081D017A-0EAB-4727-A798-181D2EAD7BFB" />
             </desktop5:ItemType>
+            <desktop5:ItemType Type=".zip">
+              <desktop5:Verb Id="VirtualDiskInspector" Clsid="081D017A-0EAB-4727-A798-181D2EAD7BFB" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".7z">
+              <desktop5:Verb Id="VirtualDiskInspector" Clsid="081D017A-0EAB-4727-A798-181D2EAD7BFB" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".rar">
+              <desktop5:Verb Id="VirtualDiskInspector" Clsid="081D017A-0EAB-4727-A798-181D2EAD7BFB" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".tar">
+              <desktop5:Verb Id="VirtualDiskInspector" Clsid="081D017A-0EAB-4727-A798-181D2EAD7BFB" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".tgz">
+              <desktop5:Verb Id="VirtualDiskInspector" Clsid="081D017A-0EAB-4727-A798-181D2EAD7BFB" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".gz">
+              <desktop5:Verb Id="VirtualDiskInspector" Clsid="081D017A-0EAB-4727-A798-181D2EAD7BFB" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".tbz">
+              <desktop5:Verb Id="VirtualDiskInspector" Clsid="081D017A-0EAB-4727-A798-181D2EAD7BFB" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".tbz2">
+              <desktop5:Verb Id="VirtualDiskInspector" Clsid="081D017A-0EAB-4727-A798-181D2EAD7BFB" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".bz2">
+              <desktop5:Verb Id="VirtualDiskInspector" Clsid="081D017A-0EAB-4727-A798-181D2EAD7BFB" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".txz">
+              <desktop5:Verb Id="VirtualDiskInspector" Clsid="081D017A-0EAB-4727-A798-181D2EAD7BFB" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".xz">
+              <desktop5:Verb Id="VirtualDiskInspector" Clsid="081D017A-0EAB-4727-A798-181D2EAD7BFB" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".tzst">
+              <desktop5:Verb Id="VirtualDiskInspector" Clsid="081D017A-0EAB-4727-A798-181D2EAD7BFB" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".zst">
+              <desktop5:Verb Id="VirtualDiskInspector" Clsid="081D017A-0EAB-4727-A798-181D2EAD7BFB" />
+            </desktop5:ItemType>
           </desktop4:FileExplorerContextMenus>
         </desktop4:Extension>
         <com:Extension Category="windows.comServer">

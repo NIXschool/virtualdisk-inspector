@@ -6,7 +6,7 @@ namespace VirtualDiskInspector.Desktop;
 /// <summary>Desktop integration on Linux: temp folder, xdg-open, application menu entry with MIME types.</summary>
 internal static class LinuxShell
 {
-    public static readonly string[] ImageExtensions = [".vmdk", ".ova", ".ovf", ".vhd", ".vhdx", ".avhdx", ".vdi", ".qcow2", ".qcow", ".img", ".iso", ".dmg", ".xva", ".raw"];
+    public static readonly string[] ImageExtensions = [".vmdk", ".ova", ".ovf", ".vhd", ".vhdx", ".avhdx", ".vdi", ".qcow2", ".qcow", ".img", ".iso", ".dmg", ".xva", ".raw", .. VirtualDiskInspector.Core.Archives.ArchiveFormats.Extensions];
 
     // Current shared-mime-info names (x-vmdk-disk, x-vhdx-disk, …) plus the older VirtualBox ones.
     internal static readonly string[] MimeTypes =
@@ -14,6 +14,9 @@ internal static class LinuxShell
         "application/x-vmdk-disk", "application/x-vhd-disk", "application/x-vhdx-disk", "application/x-vdi-disk",
         "application/x-qemu-disk", "application/ovf", "application/x-raw-disk-image", "application/x-cd-image",
         "application/x-apple-diskimage",
+        "application/zip", "application/x-7z-compressed", "application/vnd.rar", "application/x-rar", "application/x-tar",
+        "application/x-compressed-tar", "application/x-bzip-compressed-tar", "application/x-xz-compressed-tar", "application/x-zstd-compressed-tar",
+        "application/gzip", "application/x-bzip", "application/x-bzip2", "application/x-xz", "application/zstd",
         "application/x-virtualbox-vmdk", "application/x-virtualbox-vdi", "application/x-virtualbox-vhd", "application/x-virtualbox-vhdx",
         "application/x-virtualbox-ova", "application/x-virtualbox-ovf", "application/x-vmdk", "application/x-ovf",
     ];

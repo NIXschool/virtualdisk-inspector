@@ -32,6 +32,11 @@ internal static class SymlinkReader
             return null;
         }
 
+        if (fs is Archives.ArchiveFileSystem archive)
+        {
+            return archive.ReadLink(path);
+        }
+
         try
         {
             var vfs = Unwrap(fs);

@@ -41,6 +41,13 @@ public sealed class ImageSession : IDisposable
     /// <summary>Non-fatal problems found while opening (missing OVF references, unreadable volumes, ...).</summary>
     public List<string> Warnings { get; } = [];
 
+    /// <summary>Disk images and archives that VirtualDisk Inspector opens itself (also nested inside a volume).</summary>
+    public static bool IsSupportedFile(string name)
+    {
+        var ext = Path.GetExtension(name).ToLowerInvariant();
+        return ext is ".ova" or ".ovf" || (DiskExtensions.Contains(ext) && ext is not (".bin" or ".dd" or ".raw")) || Archives.ArchiveFormats.HasArchiveExtension(name);
+    }
+
     public static ImageSession Open(string path)
     {
         DiscSetup.EnsureRegistered();
@@ -57,9 +64,21 @@ public sealed class ImageSession : IDisposable
         }
     }
 
+    /// <summary>Temporary files of this session (decompressed archive content, caches); removed on dispose.</summary>
+    private string TempDir { get; } = Path.Combine(Path.GetTempPath(), "VirtualDiskInspector", Environment.ProcessId.ToString(), "s-" + Guid.NewGuid().ToString("N")[..8]);
+
+    /// <summary>True when the file is an archive (ZIP, 7z, RAR, TAR, .gz …) rather than a disk image.</summary>
+    public bool IsArchive { get; private set; }
+
     private void Load()
     {
         var ext = Path.GetExtension(SourcePath).ToLowerInvariant();
+        if (Archives.ArchiveFormats.HasArchiveExtension(SourcePath) || (!DiskExtensions.Contains(ext) && ext is not (".ova" or ".ovf") && IsArchiveFile(SourcePath)))
+        {
+            LoadArchive();
+            return;
+        }
+
         switch (ext)
         {
             case ".ova":
@@ -80,6 +99,28 @@ public sealed class ImageSession : IDisposable
         }
 
         BuildVolumes();
+    }
+
+    private static bool IsArchiveFile(string path)
+    {
+        try
+        {
+            using var fs = File.OpenRead(path);
+            return Archives.ArchiveFormats.Detect(fs) is not null and not Archives.ArchiveKind.Tar;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private void LoadArchive()
+    {
+        IsArchive = true;
+        var archive = Archives.ArchiveSource.Open(SourcePath, TempDir);
+        var fs = archive.NeedsPassword ? null : archive.CreateFileSystem(null);
+        var node = new VolumeNode(this, archive, fs, Loc.T("vol.archive"), fs?.Size ?? new FileInfo(SourcePath).Length);
+        Volumes.Add(node);
     }
 
     private void LoadOva(string path)
@@ -347,6 +388,11 @@ public sealed class ImageSession : IDisposable
             return UnlockBitLocker(volume, secret, guardKey, ct);
         }
 
+        if (volume.Archive is { } archive)
+        {
+            return UnlockArchive(volume, archive, secret, guardKey, ct);
+        }
+
         LuksHeader header;
         List<byte[]> material;
         lock (Sync)
@@ -435,6 +481,26 @@ public sealed class ImageSession : IDisposable
         }
     }
 
+    private IReadOnlyList<VolumeNode> UnlockArchive(VolumeNode volume, Archives.ArchiveSource archive, byte[] secret, string guardKey, CancellationToken ct)
+    {
+        var password = System.Text.Encoding.UTF8.GetString(secret).TrimEnd('\r', '\n');
+        var fs = archive.CreateFileSystem(password, ct);
+        if (fs == null)
+        {
+            var (delay, failures) = UnlockGuard.RegisterFailure(guardKey);
+            throw new WrongKeyException(delay, failures);
+        }
+
+        UnlockGuard.RegisterSuccess(guardKey);
+        lock (Sync)
+        {
+            var child = new VolumeNode(this, archive, fs, Loc.T("vol.decrypted"), fs.Size) { Parent = volume };
+            Volumes.Insert(Volumes.IndexOf(volume) + 1, child);
+            volume.MarkUnlocked([child]);
+            return [child];
+        }
+    }
+
     /// <summary>Adds the volumes found in a decrypted stream below <paramref name="volume"/>. Caller holds the lock.</summary>
     private IReadOnlyList<VolumeNode> AddDecrypted(VolumeNode volume, Stream plain)
     {
@@ -508,6 +574,18 @@ public sealed class ImageSession : IDisposable
             }
 
             _owned.Clear();
+        }
+
+        try
+        {
+            if (Directory.Exists(TempDir))
+            {
+                Directory.Delete(TempDir, recursive: true);
+            }
+        }
+        catch
+        {
+            // files may still be open elsewhere; the app removes its temp root on exit
         }
     }
 }

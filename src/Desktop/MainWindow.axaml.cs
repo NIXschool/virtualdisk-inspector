@@ -269,9 +269,13 @@ public partial class MainWindow : Window
             menu.Items.Add(extractAll);
         }
 
-        var raw = new MenuItem { Header = Loc.T("menu.exportRaw") };
-        raw.Click += (_, _) => ExportRawVolume(vol);
-        menu.Items.Add(raw);
+        if (vol.CanExportRaw)
+        {
+            var raw = new MenuItem { Header = Loc.T("menu.exportRaw") };
+            raw.Click += (_, _) => ExportRawVolume(vol);
+            menu.Items.Add(raw);
+        }
+
         item.ContextMenu = menu;
         foreach (var child in vol.Children)
         {
@@ -876,6 +880,13 @@ public partial class MainWindow : Window
             var dir = LinuxShell.NewTempDir();
             await Task.Run(() => new Extractor(vol).Extract([entry], dir));
             var file = Directory.EnumerateFiles(dir).FirstOrDefault() ?? throw new IOException(Loc.T("status.extractFailedFile"));
+            if (ImageSession.IsSupportedFile(file))
+            {
+                // disk image or archive inside the volume: open it here as a further level
+                await OpenImagesAsync([file]);
+                return;
+            }
+
             LinuxShell.Open(file);
             SetStatus(Loc.T("status.opened", entry.Name));
         }

@@ -12,7 +12,8 @@ namespace VirtualDiskInspector.Core;
 /// </summary>
 public sealed class VolumeNode
 {
-    private readonly LogicalVolumeInfo _info;
+    private readonly LogicalVolumeInfo? _info;
+    private readonly string? _identity;
     private DiscFileSystem? _fs;
     private Dictionary<int, string>? _users;
     private Dictionary<int, string>? _groups;
@@ -25,6 +26,37 @@ public sealed class VolumeNode
         DiskLabel = diskLabel;
         Length = info.Length;
     }
+
+    /// <summary>Archive (ZIP, 7z, RAR, TAR …) – a file system without partition underneath.</summary>
+    internal VolumeNode(ImageSession session, Archives.ArchiveSource archive, Archives.ArchiveFileSystem? fs, string kind, long length)
+    {
+        Session = session;
+        Archive = archive;
+        Kind = kind;
+        Length = length;
+        _identity = "archive:" + archive.SourcePath + (fs == null ? "" : ":open");
+        if (fs != null)
+        {
+            _fs = fs;
+            FileSystemType = archive.Label;
+            LoadAccountNames();
+        }
+        else
+        {
+            IsEncrypted = true;
+            CanUnlock = true;
+            EncryptionDetails = archive.EncryptionDetails;
+            FileSystemType = Loc.T("arc.locked", archive.Label);
+        }
+    }
+
+    /// <summary>Set for archive volumes.</summary>
+    internal Archives.ArchiveSource? Archive { get; }
+
+    public bool IsArchive => Archive != null;
+
+    /// <summary>Raw export ("save as .img") only makes sense for real volumes.</summary>
+    public bool CanExportRaw => _info != null;
 
     public ImageSession Session { get; }
 
@@ -65,7 +97,7 @@ public sealed class VolumeNode
     /// <summary>Volumes found inside this encrypted volume after unlocking.</summary>
     public List<VolumeNode> Children { get; } = [];
 
-    internal Stream OpenRawStream() => _info.Open();
+    internal Stream OpenRawStream() => (_info ?? throw new NotSupportedException()).Open();
 
     /// <summary>Set for the placeholder of an encrypted QCOW2 disk: unlocking decrypts the whole disk.</summary>
     internal (VirtualDisk Disk, Formats.Qcow2Stream Qcow, int DiskIndex)? EncryptedQcow { get; set; }
@@ -74,13 +106,13 @@ public sealed class VolumeNode
     {
         IsUnlocked = true;
         CanUnlock = false;
-        FileSystemType = Loc.T(IsBitLocker ? "fs.bitlockerUnlocked" : "fs.luksUnlocked");
+        FileSystemType = IsArchive ? Loc.T("arc.unlocked", Archive!.Label) : Loc.T(IsBitLocker ? "fs.bitlockerUnlocked" : "fs.luksUnlocked");
         Children.AddRange(children);
     }
 
     public bool HasUnixMetadata => _fs is IUnixFileSystem;
 
-    public string Identity => _info.Identity;
+    public string Identity => _identity ?? _info!.Identity;
 
     /// <summary>Full title including the disk name (for lists and dialogs).</summary>
     public string Title => DiskLabel != null ? $"{DiskLabel} · {ShortTitle}" : ShortTitle;
@@ -105,15 +137,20 @@ public sealed class VolumeNode
 
     internal void Initialize()
     {
+        if (_info == null)
+        {
+            return; // archives are initialised in their constructor
+        }
+
         lock (Session.Sync)
         {
             try
             {
                 // BitLocker To Go volumes carry a valid FAT boot sector – check for BitLocker first.
-                List<DiscUtils.FileSystemInfo> detected = IsBitLockerVolume() ? [] : FileSystemManager.DetectFileSystems(_info).ToList();
+                List<DiscUtils.FileSystemInfo> detected = IsBitLockerVolume() ? [] : FileSystemManager.DetectFileSystems(_info!).ToList();
                 if (detected.Count == 0)
                 {
-                    FileSystemType = SniffUnsupported() ?? (_info.BiosType == 0x82 ? "Linux swap" : null);
+                    FileSystemType = SniffUnsupported() ?? (_info!.BiosType == 0x82 ? "Linux swap" : null);
                     return;
                 }
 
@@ -124,7 +161,7 @@ public sealed class VolumeNode
                     return;
                 }
 
-                _fs = detected[0].Open(_info);
+                _fs = detected[0].Open(_info!);
                 try
                 {
                     VolumeLabel = _fs.VolumeLabel;
@@ -148,7 +185,7 @@ public sealed class VolumeNode
     {
         try
         {
-            using var s = _info.Open();
+            using var s = _info!.Open();
             var head = new byte[512];
             return s.ReadAtLeast(head, head.Length, throwOnEndOfStream: false) == head.Length && BitLockerVolume.IsBitLocker(head);
         }
@@ -163,7 +200,7 @@ public sealed class VolumeNode
     {
         try
         {
-            using var s = _info.Open();
+            using var s = _info!.Open();
             var head = new byte[4096];
             var n = s.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
             string Ascii(int offset, int len) => n >= offset + len ? Encoding.ASCII.GetString(head, offset, len) : "";
@@ -244,7 +281,7 @@ public sealed class VolumeNode
     {
         lock (Session.Sync)
         {
-            return new LockedStream(_info.Open(), Session.Sync);
+            return new LockedStream((_info ?? throw new NotSupportedException()).Open(), Session.Sync);
         }
     }
 
