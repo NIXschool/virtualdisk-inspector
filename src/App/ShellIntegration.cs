@@ -54,6 +54,20 @@ internal static class ShellIntegration
         Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
     }
 
+    /// <summary>UI language for the installer and uninstaller (they use it instead of asking).</summary>
+    public static void SaveUiLanguage(string code)
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(@"Software\VirtualDiskInspector");
+            key.SetValue("UiLanguage", code);
+        }
+        catch
+        {
+            // optional
+        }
+    }
+
     public static void RegisterOpenWith()
     {
         var exe = Environment.ProcessPath!;

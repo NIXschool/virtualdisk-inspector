@@ -2,6 +2,7 @@
 Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
+!include "LogicLib.nsh"
 
 !ifndef VERSION
   !define VERSION "0.0.0"
@@ -37,9 +38,16 @@ VIAddVersionKey "CompanyName" "NIXschool.com"
 !define MUI_LANGDLL_REGISTRY_VALUENAME "InstallerLanguage"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${EXENAME}"
 
+; Update of an existing installation: same folder, same components, no disclaimer/directory/component pages again.
+Var OldVersion
+Var WelcomeText
+!define MUI_WELCOMEPAGE_TEXT "$WelcomeText"
 !insertmacro MUI_PAGE_WELCOME
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfUpdate
 !insertmacro MUI_PAGE_LICENSE $(DisclaimerFile)
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfUpdate
 !insertmacro MUI_PAGE_DIRECTORY
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfUpdate
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -92,6 +100,18 @@ LangString Need64 ${LANG_SPANISH} "VirtualDisk Inspector requiere Windows de 64 
 LangString Need64 ${LANG_ITALIAN} "VirtualDisk Inspector richiede Windows a 64 bit."
 LangString Need64 ${LANG_GREEK} "Το VirtualDisk Inspector απαιτεί Windows 64 bit."
 
+LangString UpdateWelcome ${LANG_ENGLISH} "Setup will update VirtualDisk Inspector from version $OldVersion to ${VERSION}. Folder, settings and your choices are kept.$\r$\n$\r$\nPlease close VirtualDisk Inspector if it is running. Click Next to continue."
+LangString UpdateWelcome ${LANG_GERMAN} "VirtualDisk Inspector wird von Version $OldVersion auf ${VERSION} aktualisiert. Ordner, Einstellungen und Ihre Auswahl bleiben erhalten.$\r$\n$\r$\nBitte schließen Sie VirtualDisk Inspector, falls es läuft. Klicken Sie auf Weiter, um fortzufahren."
+LangString UpdateWelcome ${LANG_FRENCH} "VirtualDisk Inspector va être mis à jour de la version $OldVersion vers ${VERSION}. Le dossier, les paramètres et vos choix sont conservés.$\r$\n$\r$\nVeuillez fermer VirtualDisk Inspector s'il est ouvert. Cliquez sur Suivant pour continuer."
+LangString UpdateWelcome ${LANG_SPANISH} "VirtualDisk Inspector se actualizará de la versión $OldVersion a ${VERSION}. Se conservan la carpeta, la configuración y sus elecciones.$\r$\n$\r$\nCierre VirtualDisk Inspector si está en ejecución. Haga clic en Siguiente para continuar."
+LangString UpdateWelcome ${LANG_ITALIAN} "VirtualDisk Inspector verrà aggiornato dalla versione $OldVersion alla ${VERSION}. Cartella, impostazioni e scelte vengono mantenute.$\r$\n$\r$\nChiudi VirtualDisk Inspector se è in esecuzione. Fai clic su Avanti per continuare."
+LangString UpdateWelcome ${LANG_GREEK} "Το VirtualDisk Inspector θα ενημερωθεί από την έκδοση $OldVersion στην ${VERSION}. Ο φάκελος, οι ρυθμίσεις και οι επιλογές σας διατηρούνται.$\r$\n$\r$\nΚλείστε το VirtualDisk Inspector αν εκτελείται. Πατήστε Επόμενο για να συνεχίσετε."
+LangString CloseApp ${LANG_ENGLISH} "VirtualDisk Inspector is still running. Please close it and click Retry."
+LangString CloseApp ${LANG_GERMAN} "VirtualDisk Inspector läuft noch. Bitte schließen und auf Wiederholen klicken."
+LangString CloseApp ${LANG_FRENCH} "VirtualDisk Inspector est encore ouvert. Veuillez le fermer puis cliquer sur Réessayer."
+LangString CloseApp ${LANG_SPANISH} "VirtualDisk Inspector sigue en ejecución. Ciérrelo y haga clic en Reintentar."
+LangString CloseApp ${LANG_ITALIAN} "VirtualDisk Inspector è ancora in esecuzione. Chiudilo e fai clic su Riprova."
+LangString CloseApp ${LANG_GREEK} "Το VirtualDisk Inspector εκτελείται ακόμη. Κλείστε το και πατήστε Επανάληψη."
 LangString CtxOpen ${LANG_ENGLISH} "Open"
 LangString CtxOpen ${LANG_GERMAN} "Öffnen"
 LangString CtxOpen ${LANG_FRENCH} "Ouvrir"
@@ -141,23 +161,66 @@ LangString CtxCompare ${LANG_GREEK} "Σύγκριση με…"
   DeleteRegKey HKLM "Software\Classes\SystemFileAssociations\${EXT}\${CTXKEY}"
 !macroend
 
-Function .onInit
-  !insertmacro MUI_LANGDLL_DISPLAY
-  ${IfNot} ${RunningX64}
-    MessageBox MB_ICONSTOP "$(Need64)"
+; Language of the app ("UiLanguage", written by VirtualDisk Inspector) -> NSIS language id in $0 (empty if unknown),
+; falling back to the language chosen at the previous installation.
+!macro AppLanguageToId
+  StrCpy $0 ""
+  ReadRegStr $1 HKCU "Software\VirtualDiskInspector" "UiLanguage"
+  ${If} $1 == "en"
+    StrCpy $0 ${LANG_ENGLISH}
+  ${ElseIf} $1 == "de"
+    StrCpy $0 ${LANG_GERMAN}
+  ${ElseIf} $1 == "fr"
+    StrCpy $0 ${LANG_FRENCH}
+  ${ElseIf} $1 == "es"
+    StrCpy $0 ${LANG_SPANISH}
+  ${ElseIf} $1 == "it"
+    StrCpy $0 ${LANG_ITALIAN}
+  ${ElseIf} $1 == "el"
+    StrCpy $0 ${LANG_GREEK}
+  ${EndIf}
+  ${If} $0 == ""
+    ReadRegStr $0 HKLM "${MUI_LANGDLL_REGISTRY_KEY}" "${MUI_LANGDLL_REGISTRY_VALUENAME}"
+  ${EndIf}
+!macroend
+
+
+Function SkipIfUpdate
+  ${If} $OldVersion != ""
     Abort
   ${EndIf}
-  SetRegView 64
 FunctionEnd
 
 Function un.onInit
-  !insertmacro MUI_UNGETLANGUAGE
   SetRegView 64
+  !insertmacro AppLanguageToId
+  ${If} $0 != ""
+    StrCpy $LANGUAGE $0
+  ${EndIf}
+  ; otherwise NSIS uses the Windows display language – never ask
 FunctionEnd
+
+; The running program locks its EXE: ask to close it instead of failing with a cryptic error.
+!macro EnsureNotRunning FILE
+  ClearErrors
+  ${If} ${FileExists} "${FILE}"
+    ${Do}
+      ClearErrors
+      FileOpen $2 "${FILE}" a
+      ${IfNot} ${Errors}
+        FileClose $2
+        ${Break}
+      ${EndIf}
+      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(CloseApp)" IDRETRY +2
+      Abort
+    ${Loop}
+  ${EndIf}
+!macroend
 
 Section "$(SecMainName)" SecMain
   SectionIn RO
   SetOutPath "$INSTDIR"
+  !insertmacro EnsureNotRunning "$INSTDIR\${EXENAME}"
   File "${DIST}\${EXENAME}"
   File "${DIST}\vdinspect.exe"
   File "..\README.md"
@@ -213,6 +276,7 @@ Section /o "$(SecDesktopName)" SecDesktop
 SectionEnd
 
 Section "Uninstall"
+  !insertmacro EnsureNotRunning "$INSTDIR\${EXENAME}"
   Delete "$INSTDIR\${EXENAME}"
   Delete "$INSTDIR\vdinspect.exe"
   Delete "$INSTDIR\README.md"
@@ -246,3 +310,33 @@ Section "Uninstall"
   DeleteRegKey HKLM "${UNINSTKEY}"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
+
+; after the sections: uses their ids
+Function .onInit
+  ${IfNot} ${RunningX64}
+    MessageBox MB_ICONSTOP "$(Need64)"
+    Abort
+  ${EndIf}
+  ; 64-bit registry view before anything is read (the language and the installation are stored there)
+  SetRegView 64
+  ReadRegStr $OldVersion HKLM "${UNINSTKEY}" "DisplayVersion"
+  !insertmacro AppLanguageToId
+  ${If} $0 != ""
+    StrCpy $LANGUAGE $0 ; known language: do not ask again
+  ${Else}
+    !insertmacro MUI_LANGDLL_DISPLAY
+  ${EndIf}
+  ${If} $OldVersion != ""
+    StrCpy $WelcomeText "$(UpdateWelcome)"
+    ; keep the previous choices
+    ${If} ${FileExists} "$DESKTOP\${APPNAME}.lnk"
+      SectionSetFlags ${SecDesktop} ${SF_SELECTED}
+    ${EndIf}
+    ReadRegStr $1 HKLM "Software\Classes\${PROGID}" ""
+    ${If} $1 == ""
+      SectionSetFlags ${SecAssoc} 0
+    ${EndIf}
+  ${Else}
+    StrCpy $WelcomeText "$(MUI_TEXT_WELCOME_INFO_TEXT)"
+  ${EndIf}
+FunctionEnd

@@ -18,6 +18,10 @@ public partial class App : Application
         ThemeManager.Init(themeArg >= 0 && themeArg + 1 < e.Args.Length ? e.Args[themeArg + 1] : settings.Theme);
 
         var args = e.Args;
+        if (Arg(args, "--screenshot") == null)
+        {
+            ShellIntegration.SaveUiLanguage(Loc.Language);
+        }
 
         // Explorer context menu: "Extract to…" / "Extract to folder next to it" open only the small extraction window.
         var quickImage = Arg(args, "--extract-to") ?? Arg(args, "--extract-here");

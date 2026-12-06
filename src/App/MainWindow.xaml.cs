@@ -1697,6 +1697,7 @@ public partial class MainWindow : Window
     {
         var changed = Loc.Resolve(code) != Loc.Language;
         _settings.Language = code;
+        ShellIntegration.SaveUiLanguage(Loc.Resolve(code));
         _settings.Save();
         BuildLanguageMenu();
         if (!changed)
