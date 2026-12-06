@@ -14,7 +14,7 @@ if (langIndex >= 0)
     args = args.Where((_, i) => i != langIndex && i != langIndex + 1).ToArray();
 }
 
-var Usage = Loc.T("cli.usage") + "\n\n  --ask-password | --password-stdin | --keyfile <file>   unlock LUKS volumes";
+var Usage = Loc.T("cli.usage") + "\n\n  --ask-password | --password-stdin | --keyfile <file>   unlock LUKS/BitLocker volumes";
 
 // Key options for encrypted volumes (removed from args so positional parsing stays unchanged).
 var keyfile = TakeOption(ref args, "--keyfile");
@@ -146,7 +146,7 @@ try
 
         case "export-volume":
         {
-            var vol = GetVolume(session, args, 2);
+            var vol = GetVolume(session, args, 2, requireFs: false);
             using var src = vol.OpenRawVolume();
             using var dst = File.Create(args[3]);
             src.CopyTo(dst, 1 << 20);
@@ -265,7 +265,7 @@ static bool TakeFlag(ref string[] a, string name)
     return true;
 }
 
-static VolumeNode GetVolume(ImageSession session, string[] args, int index)
+static VolumeNode GetVolume(ImageSession session, string[] args, int index, bool requireFs = true)
 {
     if (args.Length <= index || !int.TryParse(args[index], out var n) || n < 1 || n > session.Volumes.Count)
     {
@@ -273,7 +273,7 @@ static VolumeNode GetVolume(ImageSession session, string[] args, int index)
     }
 
     var vol = session.Volumes[n - 1];
-    if (!vol.IsBrowsable)
+    if (requireFs && !vol.IsBrowsable)
     {
         throw new InvalidOperationException(Loc.T("cli.volNoFs", n, vol.FileSystemType ?? Loc.T("vol.unknown")));
     }

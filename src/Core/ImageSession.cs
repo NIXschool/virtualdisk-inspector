@@ -342,6 +342,11 @@ public sealed class ImageSession : IDisposable
             throw new UnlockThrottledException(remaining);
         }
 
+        if (volume.IsBitLocker)
+        {
+            return UnlockBitLocker(volume, secret, guardKey, ct);
+        }
+
         LuksHeader header;
         List<byte[]> material;
         lock (Sync)
@@ -401,35 +406,75 @@ public sealed class ImageSession : IDisposable
         lock (Sync)
         {
             var cipher = SectorCipher.Create(payload.Cipher, payload.MasterKey);
-            var plain = new DecryptingStream(volume.OpenRawStream(), cipher, payload.Offset, payload.Length, payload.SectorSize, payload.IvTweak);
-            var sparse = SparseStream.FromStream(plain, Ownership.Dispose);
-            _owned.Add(sparse);
+            return AddDecrypted(volume, new DecryptingStream(volume.OpenRawStream(), cipher, payload.Offset, payload.Length, payload.SectorSize, payload.IvTweak));
+        }
+    }
 
-            var children = new List<VolumeNode>();
-            var partitionNo = 0;
-            var found = new VolumeManager(sparse).GetLogicalVolumes();
-            var hasLvm = found.Any(v => v.PhysicalVolume == null);
-            foreach (var lv in found)
+    private IReadOnlyList<VolumeNode> UnlockBitLocker(VolumeNode volume, byte[] secret, string guardKey, CancellationToken ct)
+    {
+        BitLockerVolume bl;
+        lock (Sync)
+        {
+            using var s = volume.OpenRawStream();
+            bl = BitLockerVolume.Read(s);
+        }
+
+        // Key stretching (2^20 SHA-256 rounds per protector) runs without holding the session lock.
+        var keys = bl.TryUnlock(secret, ct);
+        if (keys == null)
+        {
+            var (delay, failures) = UnlockGuard.RegisterFailure(guardKey);
+            throw new WrongKeyException(delay, failures);
+        }
+
+        UnlockGuard.RegisterSuccess(guardKey);
+        using (keys)
+        lock (Sync)
+        {
+            return AddDecrypted(volume, new BitLockerStream(volume.OpenRawStream(), bl, keys));
+        }
+    }
+
+    /// <summary>Adds the volumes found in a decrypted stream below <paramref name="volume"/>. Caller holds the lock.</summary>
+    private IReadOnlyList<VolumeNode> AddDecrypted(VolumeNode volume, Stream plain)
+    {
+        var sparse = SparseStream.FromStream(plain, Ownership.Dispose);
+        _owned.Add(sparse);
+
+        var children = new List<VolumeNode>();
+        var partitionNo = 0;
+        var found = new VolumeManager(sparse).GetLogicalVolumes();
+        var hasLvm = found.Any(v => v.PhysicalVolume == null);
+        foreach (var lv in found)
+        {
+            // With LVM inside, the whole-disk entry is just the physical volume – hide it.
+            if (hasLvm && lv.PhysicalVolume?.VolumeType == PhysicalVolumeType.EntireDisk)
             {
-                // With LVM inside, the whole-disk entry is just the physical volume – hide it.
-                if (hasLvm && lv.PhysicalVolume?.VolumeType == PhysicalVolumeType.EntireDisk)
-                {
-                    continue;
-                }
-
-                var kind = lv.PhysicalVolume == null ? Loc.T("vol.lvm")
-                    : lv.PhysicalVolume.VolumeType == PhysicalVolumeType.EntireDisk ? Loc.T("vol.decrypted")
-                    : Loc.T("vol.partition", ++partitionNo);
-                var node = new VolumeNode(this, lv, kind, volume.DiskLabel) { Parent = volume };
-                node.Initialize();
-                children.Add(node);
+                continue;
             }
 
-            var index = Volumes.IndexOf(volume);
-            Volumes.InsertRange(index + 1, children);
-            volume.MarkUnlocked(children);
-            return children;
+            var kind = lv.PhysicalVolume == null ? Loc.T("vol.lvm")
+                : lv.PhysicalVolume.VolumeType == PhysicalVolumeType.EntireDisk ? Loc.T("vol.decrypted")
+                : Loc.T("vol.partition", ++partitionNo);
+            var node = new VolumeNode(this, lv, kind, volume.DiskLabel) { Parent = volume };
+            node.Initialize();
+            children.Add(node);
         }
+
+        if (children.Count == 0)
+        {
+            // Nothing recognised inside – still show the decrypted volume, so it can be exported raw.
+            var whole = new LogicalVolumeInfo(Guid.NewGuid(), null!, () => new SubStream(sparse, Ownership.None, 0, sparse.Length),
+                sparse.Length, 0, LogicalVolumeStatus.Healthy, volume.Identity + ":decrypted");
+            var node = new VolumeNode(this, whole, Loc.T("vol.decrypted"), volume.DiskLabel) { Parent = volume };
+            node.Initialize();
+            children.Add(node);
+        }
+
+        var index = Volumes.IndexOf(volume);
+        Volumes.InsertRange(index + 1, children);
+        volume.MarkUnlocked(children);
+        return children;
     }
 
     /// <summary>Opens the complete content of disk <paramref name="index"/> (e.g. to convert it into a raw image).</summary>

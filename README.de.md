@@ -5,7 +5,7 @@
 [English](README.md) · **Deutsch**
 
 Virtuelle Festplatten unter **Windows und Linux** öffnen, durchsuchen, Dateien ansehen und einzelne Dateien oder ganze
-Ordner entpacken – ohne eine VM zu starten. Verschlüsselte LUKS-Volumes lassen sich entsperren. Das Image wird nie verändert.
+Ordner entpacken – ohne eine VM zu starten. Verschlüsselte LUKS- und BitLocker-Volumes lassen sich entsperren. Das Image wird nie verändert.
 
 Eine Idee von David Moes & Gerard Grommek · [NIXschool.com](https://nixschool.com) · info@nixschool.com
 
@@ -30,9 +30,10 @@ Alle Builds sind eigenständig – kein installiertes .NET nötig. Linux braucht
 | Container | VMDK (monolithisch, gesplittet, **streamOptimized**/OVF-Exporte), OVA (direkt geöffnet), OVF (alle referenzierten Disks), VHD, VHDX, VDI, **QCOW2** (v2/v3, komprimiert, Backing-Files, LUKS-verschlüsselt), Raw (.img/.dd/.bin), ISO, DMG, XVA |
 | Volumes | MBR, GPT, **LVM2** (auch über mehrere Disks), Dateisysteme ohne Partitionstabelle |
 | Dateisysteme | ext2/3/4, XFS, Btrfs, NTFS, FAT, HFS+, SquashFS, ISO 9660, UDF |
-| Verschlüsselung | **LUKS1/LUKS2** und LUKS-verschlüsseltes QCOW2 (Entsperren per Passwort oder Schlüsseldatei); BitLocker wird nur erkannt |
+| Verschlüsselung | **LUKS1/LUKS2**, LUKS-verschlüsseltes QCOW2 (Passwort oder Schlüsseldatei) und **BitLocker** inkl. BitLocker To Go (Passwort, Wiederherstellungsschlüssel oder .BEK-Datei) |
 
-Nicht unterstützt: QCOW2 mit alter AES-Verschlüsselung oder externer Datendatei.
+Nicht unterstützt: QCOW2 mit alter AES-Verschlüsselung oder externer Datendatei, BitLocker von Windows Vista, BitLocker
+nur mit TPM (dann den Wiederherstellungsschlüssel verwenden).
 
 ## Funktionen
 
@@ -53,7 +54,7 @@ Details zum Entpacken: Symlinks werden aufgelöst (Schleifen über Inodes erkann
 Groß-/Kleinschreibungs-Kollisionen (`Makefile`/`makefile`) umbenannt und lange Pfade unterstützt; unter Linux bleiben die
 Originalnamen erhalten und die Unix-Rechte (rwx, ohne setuid/setgid) werden übernommen. Änderungszeiten bleiben erhalten.
 
-## Verschlüsselte Volumes (LUKS)
+## Verschlüsselte Volumes (LUKS, BitLocker)
 
 LUKS1- und LUKS2-Volumes – auch in Partitionen und mit LVM darin (typische verschlüsselte Linux-Installation) – werden per
 Passwort oder Schlüsseldatei entsperrt: Doppelklick auf das Volume oder *Entsperren…*; in der Kommandozeile
@@ -73,6 +74,18 @@ LUKS bleibt die bewusst langsame Schlüsselableitung.
 
 Geprüft gegen mit `cryptsetup` 2.6 erzeugte Volumes (LUKS1 xts/essiv, LUKS2 argon2id/argon2i/pbkdf2, 512/4096-Byte-Sektoren,
 Partition → LUKS2 → LVM → ext4).
+
+**BitLocker**-Volumes (ab Windows 7, auch in VHD/VHDX-Dateien und BitLocker To Go auf FAT) werden genauso entsperrt:
+
+| | Unterstützt |
+|---|---|
+| Schutzarten | Passwort, 48-stelliger Wiederherstellungsschlüssel, .BEK-Schlüsseldatei (Systemstart-/Wiederherstellungsschlüssel), angehaltener Schutz (Klartext-Schlüssel) |
+| Verschlüsselung | AES-XTS-128/256 (Windows 10/11), AES-CBC-128/256, AES-CBC mit Elephant-Diffuser (Windows 7) |
+| Modi | vollständige Verschlüsselung und „nur verwendeter Speicherplatz“, 512- und 4096-Byte-Sektoren |
+
+Byte-genau geprüft gegen die BitLocker-Testimages des cryptsetup-Projekts (37 Kombinationen aus Verfahren, Schutzart,
+To Go, 4K-Sektoren und Unicode-Passwörtern). Nicht unterstützt: reiner TPM-Schutz (Wiederherstellungsschlüssel verwenden)
+und Volumes von Windows Vista.
 
 ## Kommandozeile (`vdinspect`)
 

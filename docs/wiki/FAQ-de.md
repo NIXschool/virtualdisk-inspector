@@ -15,8 +15,10 @@ einzelnen `.vmdk` die `.ovf` (bzw. alle Disks der VM) öffnen.
 
 **QCOW2-Images** (Proxmox, KVM/libvirt) werden unterstützt, auch komprimierte Images und Backing-File-Ketten – die Basis-Dateien müssen im selben Ordner liegen. LUKS-verschlüsselte QCOW2-Images werden wie andere verschlüsselte Volumes entsperrt (Doppelklick auf „Verschlüsselte QCOW2-Disk“).
 
-**BitLocker**-Volumes werden erkannt, lassen sich aber noch nicht entsperren. Vorher unter Windows entsperren bzw.
-entschlüsseln (`manage-bde -off`).
+**BitLocker**-Volumes werden mit Passwort, 48-stelligem Wiederherstellungsschlüssel oder .BEK-Schlüsseldatei entsperrt.
+Ein nur per TPM geschütztes Volume lässt sich außerhalb seines Rechners nicht entsperren – dann den
+Wiederherstellungsschlüssel verwenden (Microsoft-Konto → *Geräte* → *BitLocker-Wiederherstellungsschlüssel*, Active
+Directory/Entra ID oder Ausdruck).
 
 **Manche Dateien sind „Symlink (defekt)“.** Der Link zeigt außerhalb des Volumes oder auf virtuelle Dateisysteme wie
 `/proc` – z. B. `/etc/mtab`. Sie werden beim Entpacken übersprungen und im Protokoll aufgeführt.

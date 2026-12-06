@@ -56,6 +56,9 @@ public sealed class VolumeNode
 
     public bool IsUnlocked { get; private set; }
 
+    /// <summary>BitLocker volume (password, recovery password or .BEK key file) rather than LUKS.</summary>
+    public bool IsBitLocker { get; private set; }
+
     /// <summary>The encrypted volume this one was decrypted from (null for normal volumes).</summary>
     public VolumeNode? Parent { get; internal set; }
 
@@ -71,7 +74,7 @@ public sealed class VolumeNode
     {
         IsUnlocked = true;
         CanUnlock = false;
-        FileSystemType = Loc.T("fs.luksUnlocked");
+        FileSystemType = Loc.T(IsBitLocker ? "fs.bitlockerUnlocked" : "fs.luksUnlocked");
         Children.AddRange(children);
     }
 
@@ -106,7 +109,8 @@ public sealed class VolumeNode
         {
             try
             {
-                var detected = FileSystemManager.DetectFileSystems(_info);
+                // BitLocker To Go volumes carry a valid FAT boot sector – check for BitLocker first.
+                List<DiscUtils.FileSystemInfo> detected = IsBitLockerVolume() ? [] : FileSystemManager.DetectFileSystems(_info).ToList();
                 if (detected.Count == 0)
                 {
                     FileSystemType = SniffUnsupported() ?? (_info.BiosType == 0x82 ? "Linux swap" : null);
@@ -140,6 +144,20 @@ public sealed class VolumeNode
         }
     }
 
+    private bool IsBitLockerVolume()
+    {
+        try
+        {
+            using var s = _info.Open();
+            var head = new byte[512];
+            return s.ReadAtLeast(head, head.Length, throwOnEndOfStream: false) == head.Length && BitLockerVolume.IsBitLocker(head);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     /// <summary>Recognises common volume types DiscUtils cannot open, so the user gets a meaningful label.</summary>
     private string? SniffUnsupported()
     {
@@ -166,11 +184,27 @@ public sealed class VolumeNode
 
                 return Loc.T("fs.luks");
             }
-            if (Ascii(3, 8) == "-FVE-FS-")
+            if (BitLockerVolume.IsBitLocker(head.AsSpan(0, n)))
             {
                 IsEncrypted = true;
+                IsBitLocker = true;
                 EncryptionDetails = "BitLocker";
-                UnlockUnsupportedReason = Loc.T("unlock.bitlocker");
+                try
+                {
+                    var bl = BitLockerVolume.Read(s);
+                    var protectors = bl.Protectors.Select(BitLockerProtectorName).ToList();
+                    EncryptionDetails = $"BitLocker · {BitLockerVolume.MethodName(bl.Method)} · {string.Join(", ", protectors)}";
+                    var usable = bl.Protectors.Any(p => p is BitLockerProtector.Password or BitLockerProtector.RecoveryPassword
+                        or BitLockerProtector.StartupKey or BitLockerProtector.ClearKey);
+                    CanUnlock = usable && BitLockerVolume.IsSupportedMethod(bl.Method);
+                    UnlockUnsupportedReason = CanUnlock ? null
+                        : !usable ? Loc.T("unlock.blNoProtector") : BitLockerVolume.MethodName(bl.Method);
+                }
+                catch (Exception ex)
+                {
+                    UnlockUnsupportedReason = ex.Message;
+                }
+
                 return Loc.T("fs.bitlocker");
             }
             if (Ascii(4086, 10) is "SWAPSPACE2" or "SWAP-SPACE") return "Linux swap";
@@ -185,6 +219,17 @@ public sealed class VolumeNode
             return null;
         }
     }
+
+    private static string BitLockerProtectorName(BitLockerProtector p) => p switch
+    {
+        BitLockerProtector.Password => Loc.T("bl.password"),
+        BitLockerProtector.RecoveryPassword => Loc.T("bl.recovery"),
+        BitLockerProtector.StartupKey => Loc.T("bl.keyFile"),
+        BitLockerProtector.ClearKey => Loc.T("bl.clearKey"),
+        BitLockerProtector.Tpm or BitLockerProtector.TpmPin => "TPM",
+        BitLockerProtector.SmartCard => Loc.T("bl.smartCard"),
+        _ => $"0x{(int)p:x4}",
+    };
 
     internal void DisposeFileSystem()
     {

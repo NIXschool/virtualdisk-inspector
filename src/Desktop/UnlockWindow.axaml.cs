@@ -33,7 +33,8 @@ public partial class UnlockWindow : Window
     {
         _volume = volume;
         VolumeText.Text = volume.Title;
-        DetailsText.Text = Loc.T("unlock.encryption", volume.EncryptionDetails ?? "?");
+        DetailsText.Text = Loc.T("unlock.encryption", volume.EncryptionDetails ?? "?")
+            + (volume.IsBitLocker ? "\n" + Loc.T("unlock.bitlockerHint") : "");
         _timer.Tick += (_, _) => UpdateLock();
         Opened += (_, _) =>
         {

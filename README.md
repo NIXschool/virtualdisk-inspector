@@ -5,8 +5,8 @@
 **English** · [Deutsch](README.de.md)
 
 Read-only explorer for virtual disk images on **Windows and Linux**: open an image, browse its file systems,
-preview files and extract single files or whole directory trees – without starting a VM. Encrypted LUKS volumes
-can be unlocked. The image is never modified.
+preview files and extract single files or whole directory trees – without starting a VM. Encrypted LUKS and
+BitLocker volumes can be unlocked. The image is never modified.
 
 An idea by David Moes & Gerard Grommek · [NIXschool.com](https://nixschool.com) · info@nixschool.com
 
@@ -31,9 +31,10 @@ All builds are self-contained – no .NET installation required. Linux needs X11
 | Containers | VMDK (monolithic, split, **streamOptimized**/OVF exports), OVA (opened directly), OVF (all referenced disks), VHD, VHDX, VDI, **QCOW2** (v2/v3, compressed, backing files, LUKS-encrypted), raw (.img/.dd/.bin), ISO, DMG, XVA |
 | Volumes | MBR, GPT, **LVM2** (also spanning several disks), whole-disk file systems |
 | File systems | ext2/3/4, XFS, Btrfs, NTFS, FAT, HFS+, SquashFS, ISO 9660, UDF |
-| Encryption | **LUKS1/LUKS2** and LUKS-encrypted QCOW2 (unlock with passphrase or key file); BitLocker detected only |
+| Encryption | **LUKS1/LUKS2**, LUKS-encrypted QCOW2 (passphrase or key file) and **BitLocker** incl. BitLocker To Go (password, recovery key or .BEK file) |
 
-Not supported: QCOW2 with legacy AES encryption or external data file.
+Not supported: QCOW2 with legacy AES encryption or external data file, BitLocker of Windows Vista, TPM-only BitLocker
+(use the recovery key).
 
 ## Features
 
@@ -54,7 +55,7 @@ on Windows, invalid names (`: * ? " < > |`, trailing dots, `CON`, …) and case 
 long paths are supported; on Linux, original names are kept and Unix permissions (rwx, without setuid/setgid) are applied.
 Modification times are preserved.
 
-## Encrypted volumes (LUKS)
+## Encrypted volumes (LUKS, BitLocker)
 
 LUKS1 and LUKS2 volumes – also inside partitions and with LVM inside (typical encrypted Linux installation) – are unlocked
 with a passphrase or key file: double-click the volume or use *Unlock…*; on the CLI `--ask-password`, `--password-stdin`
@@ -73,6 +74,17 @@ this tool – the real protection of LUKS remains its deliberately slow key deri
 
 Verified against volumes created by `cryptsetup` 2.6 (LUKS1 xts/essiv, LUKS2 argon2id/argon2i/pbkdf2, 512/4096-byte sectors,
 partition → LUKS2 → LVM → ext4).
+
+**BitLocker** volumes (Windows 7 and later, also in VHD/VHDX files and BitLocker To Go on FAT) are unlocked the same way:
+
+| | Supported |
+|---|---|
+| Protectors | password, 48-digit recovery key, .BEK key file (startup/recovery key), suspended protection (clear key) |
+| Ciphers | AES-XTS-128/256 (Windows 10/11), AES-CBC-128/256, AES-CBC with Elephant diffuser (Windows 7) |
+| Modes | full encryption and “used disk space only”, 512 and 4096-byte sectors |
+
+Verified byte for byte against the BitLocker test images of the cryptsetup project (37 combinations of cipher, protector,
+To Go, 4K sectors and Unicode passwords). Not supported: TPM-only protection (use the recovery key) and Windows Vista volumes.
 
 ## Command line (`vdinspect`)
 
