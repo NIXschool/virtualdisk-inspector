@@ -84,7 +84,8 @@ partition → LUKS2 → LVM → ext4).
 | Modes | full encryption and “used disk space only”, 512 and 4096-byte sectors |
 
 Verified byte for byte against the BitLocker test images of the cryptsetup project (37 combinations of cipher, protector,
-To Go, 4K sectors and Unicode passwords). Not supported: TPM-only protection (use the recovery key) and Windows Vista volumes.
+To Go, 4K sectors and Unicode passwords) and against VHDX disks encrypted by Windows 11 (XTS-128/256, CBC-128, full
+and used-space-only encryption; file contents and `cryptsetup` output identical). Not supported: TPM-only protection (use the recovery key) and Windows Vista volumes.
 
 ## Command line (`vdinspect`)
 

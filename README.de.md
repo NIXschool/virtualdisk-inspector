@@ -84,7 +84,8 @@ Partition → LUKS2 → LVM → ext4).
 | Modi | vollständige Verschlüsselung und „nur verwendeter Speicherplatz“, 512- und 4096-Byte-Sektoren |
 
 Byte-genau geprüft gegen die BitLocker-Testimages des cryptsetup-Projekts (37 Kombinationen aus Verfahren, Schutzart,
-To Go, 4K-Sektoren und Unicode-Passwörtern). Nicht unterstützt: reiner TPM-Schutz (Wiederherstellungsschlüssel verwenden)
+To Go, 4K-Sektoren und Unicode-Passwörtern) sowie gegen unter Windows 11 verschlüsselte VHDX-Disks (XTS-128/256, CBC-128,
+vollständig und nur verwendeter Speicherplatz; Dateiinhalte und `cryptsetup`-Ausgabe identisch). Nicht unterstützt: reiner TPM-Schutz (Wiederherstellungsschlüssel verwenden)
 und Volumes von Windows Vista.
 
 ## Kommandozeile (`vdinspect`)
