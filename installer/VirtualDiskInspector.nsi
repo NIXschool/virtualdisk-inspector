@@ -242,16 +242,17 @@ Section "$(SecMainName)" SecMain
   File "${DIST}\${EXENAME}"
   File "${DIST}\vdinspect.exe"
 !ifdef SHELLPKG
-  ; Windows 11 context menu (signed sparse package + IExplorerCommand DLL). The DLL may still be loaded by Explorer's
-  ; COM surrogate during an update: a loaded DLL can be renamed, the old copy goes at the next restart.
+  ; Windows 11 context menu (signed sparse package + IExplorerCommand DLL). The DLL may still be loaded by Explorer
+  ; during an update: a loaded DLL can be renamed. The old copy is removed by the next update or the uninstaller –
+  ; no restart needed (Delete /REBOOTOK would ask for one just to clean up a stale file).
+  Delete "$INSTDIR\VdiContextMenu.dll.old"
   ${If} ${FileExists} "$INSTDIR\VdiContextMenu.dll"
-    Delete "$INSTDIR\VdiContextMenu.dll.old"
     Rename "$INSTDIR\VdiContextMenu.dll" "$INSTDIR\VdiContextMenu.dll.old"
-    Delete /REBOOTOK "$INSTDIR\VdiContextMenu.dll.old"
   ${EndIf}
   File "${DIST}\win-shell\VdiContextMenu.dll"
   File "${DIST}\win-shell\VirtualDiskInspector-shell.msix"
   File "${DIST}\win-shell\vdinspect.cer"
+  File "shell-register.ps1"
 !endif
   File "..\README.md"
   File "..\README.de.md"
@@ -319,7 +320,7 @@ Section "$(SecAssocName)" SecAssoc
     DetailPrint "$(Win11Menu)"
     nsExec::ExecToLog 'certutil -f -addstore TrustedPeople "$INSTDIR\vdinspect.cer"'
     Pop $0
-    nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Add-AppxPackage -Path \"$INSTDIR\VirtualDiskInspector-shell.msix\" -ExternalLocation \"$INSTDIR\" -ForceApplicationShutdown -ForceUpdateFromAnyVersion"'
+    nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\shell-register.ps1" -Msix "$INSTDIR\VirtualDiskInspector-shell.msix" -Dir "$INSTDIR"'
     Pop $0
     ${If} $0 != 0
       DetailPrint "$(Win11MenuFailed)"
@@ -369,6 +370,7 @@ Section "Uninstall"
   Pop $0
   Delete /REBOOTOK "$INSTDIR\VdiContextMenu.dll"
   Delete "$INSTDIR\VdiContextMenu.dll.old"
+  Delete "$INSTDIR\shell-register.ps1"
   Delete "$INSTDIR\VirtualDiskInspector-shell.msix"
   Delete "$INSTDIR\vdinspect.cer"
   Delete "$INSTDIR\${EXENAME}"
