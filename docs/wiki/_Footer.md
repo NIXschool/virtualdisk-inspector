@@ -1,0 +1,1 @@
+An idea by / Eine Idee von David Moes & Gerard Grommek · [NIXschool.com](https://nixschool.com) · info@nixschool.com · [MIT License](https://github.com/NIXschool/virtualdisk-inspector/blob/main/LICENSE)
