@@ -1721,7 +1721,7 @@ public partial class MainWindow : Window
         {
             ShellIntegration.RegisterOpenWith();
             MessageBox.Show(this,
-                Loc.T("shell.registered", string.Join(", ", ShellIntegration.ImageExtensions)),
+                Loc.T("win.registered"),
                 Title, MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
@@ -1735,7 +1735,7 @@ public partial class MainWindow : Window
         try
         {
             ShellIntegration.UnregisterOpenWith();
-            SetStatus(Loc.T("shell.unregistered"));
+            SetStatus(Loc.T("win.unregistered"));
         }
         catch (Exception ex)
         {
@@ -1866,15 +1866,37 @@ public partial class MainWindow : Window
         SaveElement((FrameworkElement)Content, this, output);
     }
 
+    internal static void SaveScreenshot(Window w, string output) => SaveElement((FrameworkElement)w.Content, w, output);
+
+    /// <summary>Explorer "Compare with…": opens the image, then the comparison window asking for image B.</summary>
+    internal async Task OpenCompareWithAsync(string image)
+    {
+        await OpenImagesAsync([image]);
+        var session = _sessions.FirstOrDefault(s => string.Equals(s.SourcePath, Path.GetFullPath(image), StringComparison.OrdinalIgnoreCase));
+        if (session == null)
+        {
+            return;
+        }
+
+        var first = session.Volumes.FirstOrDefault(v => v.IsBrowsable);
+        var win = new CompareWindow(_sessions, first) { Owner = this };
+        win.Show();
+        await win.AddImageAsync();
+    }
+
     private static void SaveElement(FrameworkElement root, Window owner, string output)
     {
         owner.UpdateLayout();
         var dpi = VisualTreeHelper.GetDpi(owner);
-        var bmp = new RenderTargetBitmap((int)(root.ActualWidth * dpi.DpiScaleX), (int)(root.ActualHeight * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+
+        // ActualWidth/Height exclude the element's own margin, but rendering includes the offset.
+        var width = root.ActualWidth + root.Margin.Left + root.Margin.Right;
+        var height = root.ActualHeight + root.Margin.Top + root.Margin.Bottom;
+        var bmp = new RenderTargetBitmap((int)(width * dpi.DpiScaleX), (int)(height * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
         var bg = new DrawingVisual();
         using (var dc = bg.RenderOpen())
         {
-            dc.DrawRectangle(owner.Background ?? Brushes.White, null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
+            dc.DrawRectangle(owner.Background ?? Brushes.White, null, new Rect(0, 0, width, height));
         }
 
         bmp.Render(bg);

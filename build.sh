@@ -9,6 +9,10 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export PATH="$HOME/.dotnet:$PATH" DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1
 VERSION=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
+
+# Duplicate translation keys would silently overwrite each other (dictionary initializer) – refuse to build.
+DUP=$(grep -o '^        \["[^"]*"\]' src/Core/Localization/Strings.cs | sort | uniq -d)
+[ -z "$DUP" ] || { echo "Duplicate keys in Strings.cs: $DUP" >&2; exit 1; }
 PUB=(-c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o dist)
 dotnet publish src/App "${PUB[@]}" -p:IncludeNativeLibrariesForSelfExtract=true
 dotnet publish src/Cli "${PUB[@]}"

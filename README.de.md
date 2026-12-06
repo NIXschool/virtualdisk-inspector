@@ -14,7 +14,7 @@ Eine Idee von David Moes & Gerard Grommek · [NIXschool.com](https://nixschool.c
 
 | Plattform | Datei | Hinweis |
 |---|---|---|
-| Windows 10/11 x64 | `VirtualDiskInspector-<ver>-setup.exe` | Installer (Programme-Ordner, Startmenü, „Öffnen mit“) |
+| Windows 10/11 x64 | `VirtualDiskInspector-<ver>-setup.exe` | Installer (Programme-Ordner, Startmenü, „Öffnen mit“, Rechtsklick-Menü) |
 | Windows 10/11 x64 | `VirtualDiskInspector-<ver>-portable.exe` | einzelne EXE, ohne Installation |
 | Linux x64 | `virtualdisk-inspector_<ver>_amd64.deb` | Debian/Ubuntu: `sudo apt install ./virtualdisk-inspector_<ver>_amd64.deb` |
 | Linux x64 | `VirtualDiskInspector-<ver>-x86_64.AppImage` | einzelne Datei: `chmod +x`, starten |
@@ -49,7 +49,7 @@ nur mit TPM (dann den Wiederherstellungsschlüssel verwenden).
 - Drag & Drop in den Explorer bzw. einen Linux-Dateimanager (bis 500 MB / 5.000 Dateien; größere Auswahlen über *Entpacken*); Images zum Öffnen ins Fenster ziehen.
 - Darstellung: automatisch (folgt dem System), hell oder dunkel – Menü `…` → *Darstellung*, wirkt sofort.
 - Sechs Sprachen: English, Deutsch, Français, Español, Italiano, Ελληνικά – folgt der Systemsprache; Menü `…` → *Sprache* oder `--lang de|en|fr|es|it|el`.
-- Integration: „Öffnen mit“ im Explorer (Windows) bzw. Anwendungsmenü mit MIME-Typen (Linux) – über Installer/.deb oder Menü `…`.
+- Rechtsklick-Menü **VirtualDisk Inspector** auf Disk-Images – *Öffnen*, *Entpacken nach…*, *In Ordner daneben entpacken*, *Vergleichen mit…* – im Windows-Explorer sowie unter Linux in Dolphin, Nautilus (Skripte), Nemo und Thunar; dazu „Öffnen mit“ bzw. Anwendungsmenü. Eingerichtet über Installer/.deb oder Menü `…`.
 
 Details zum Entpacken: Symlinks werden aufgelöst (Schleifen über Inodes erkannt); defekte Links und Gerätedateien werden
 übersprungen und aufgelistet; unter Windows werden ungültige Namen (`: * ? " < > |`, Punkte am Ende, `CON`, …) und
@@ -115,6 +115,7 @@ vdinspect find    <image> <vol> <muster> [pfad]
 vdinspect extract <image> <vol> <pfad>... -o <ziel> [--full-path] [--skip|--rename]
 vdinspect export-volume <image> <vol> <ziel.img>
 vdinspect export-disk   <image> <disk> <ziel.img>
+vdinspect extract-all <image> [-o <ziel>] [--skip|--rename]
 vdinspect diff    <imageA> <vol> <imageB> <vol> [--thorough] [--preset auto|linux|windows|none]
                   [--ignore <muster>]... [--json <datei>] [--csv <datei>] [--report <datei.pdf|.html>]
 

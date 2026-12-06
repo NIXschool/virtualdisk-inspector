@@ -76,7 +76,7 @@ public static class DiffReport
     {
         static string H(string? s) => WebUtility.HtmlEncode(s ?? "");
         var sb = new StringBuilder();
-        var title = Loc.T("rep.title");
+        var title = Loc.T("drep.title");
         sb.Append($$"""
             <!DOCTYPE html>
             <html lang="{{Loc.Language}}">
@@ -113,29 +113,29 @@ public static class DiffReport
             </head>
             <body><main>
             <h1>{{H(title)}}</h1>
-            <div class="muted">{{H(Loc.T("rep.created", Now(), AppInfo.Version))}}</div>
+            <div class="muted">{{H(Loc.T("drep.created", Now(), AppInfo.Version))}}</div>
             <div class="scroll"><table class="meta" style="margin-top:16px">
             """);
         void MetaRow(string label, string a, string b) =>
             sb.Append($"<tr><td>{H(label)}</td><td class=\"path\">{H(a)}</td><td class=\"path\">{H(b)}</td></tr>\n");
         sb.Append($"<tr><th></th><th>{H(Loc.T("cmp.sideA"))}</th><th>{H(Loc.T("cmp.sideB"))}</th></tr>\n");
-        MetaRow(Loc.T("rep.image"), r.ImageA, r.ImageB);
-        MetaRow(Loc.T("rep.fileInfo"), FileInfoText(r.ImageA), FileInfoText(r.ImageB));
-        MetaRow(Loc.T("rep.volume"), r.VolumeA, r.VolumeB);
-        MetaRow(Loc.T("rep.entries"), r.EntriesA.ToString("N0", CultureInfo.CurrentCulture), r.EntriesB.ToString("N0", CultureInfo.CurrentCulture));
+        MetaRow(Loc.T("drep.image"), r.ImageA, r.ImageB);
+        MetaRow(Loc.T("drep.fileInfo"), FileInfoText(r.ImageA), FileInfoText(r.ImageB));
+        MetaRow(Loc.T("drep.volume"), r.VolumeA, r.VolumeB);
+        MetaRow(Loc.T("drep.entries"), r.EntriesA.ToString("N0", CultureInfo.CurrentCulture), r.EntriesB.ToString("N0", CultureInfo.CurrentCulture));
         sb.Append("</table></div>\n<table class=\"meta\" style=\"margin-top:8px\">\n");
         void Meta2(string label, string v) => sb.Append($"<tr><td>{H(label)}</td><td>{H(v)}</td></tr>\n");
-        Meta2(Loc.T("rep.method"), ModeText(r));
-        Meta2(Loc.T("rep.duration"), DiffText.FormatDuration(r.Duration));
+        Meta2(Loc.T("drep.method"), ModeText(r));
+        Meta2(Loc.T("drep.duration"), DiffText.FormatDuration(r.Duration));
         if (r.Mode == DiffMode.Thorough)
         {
-            Meta2(Loc.T("rep.hashed"), PathUtil.FormatSize(r.BytesHashed));
+            Meta2(Loc.T("drep.hashed"), PathUtil.FormatSize(r.BytesHashed));
         }
 
-        Meta2(Loc.T("rep.ignore"), r.Ignore.Count == 0 ? Loc.T("rep.none") : string.Join("  ", r.Ignore));
-        sb.Append($"</table>\n<p class=\"muted\">{H(Loc.T(r.Mode == DiffMode.Thorough ? "rep.thoroughNote" : "rep.quickNote"))} {H(Loc.T("rep.legend"))}</p>\n");
+        Meta2(Loc.T("drep.ignore"), r.Ignore.Count == 0 ? Loc.T("drep.none") : string.Join("  ", r.Ignore));
+        sb.Append($"</table>\n<p class=\"muted\">{H(Loc.T(r.Mode == DiffMode.Thorough ? "drep.thoroughNote" : "drep.quickNote"))} {H(Loc.T("drep.legend"))}</p>\n");
 
-        sb.Append($"<h2>{H(Loc.T("rep.summary"))}</h2>\n<div class=\"cards\">\n");
+        sb.Append($"<h2>{H(Loc.T("drep.summary"))}</h2>\n<div class=\"cards\">\n");
         void Card(string cls, string label, long n) =>
             sb.Append($"<div class=\"card\"><b class=\"{cls}\">{n.ToString("N0", CultureInfo.CurrentCulture)}</b>{H(label)}</div>\n");
         Card("added", DiffExport.KindLabel(DiffKind.Added), r.Count(DiffKind.Added));
@@ -148,7 +148,7 @@ public static class DiffReport
         var top = TopFolders(r);
         if (top.Count > 0)
         {
-            sb.Append($"<h2>{H(Loc.T("rep.topDirs"))}</h2>\n<div class=\"scroll\"><table>\n<tr><th>{H(Loc.T("rep.folder"))}</th>"
+            sb.Append($"<h2>{H(Loc.T("drep.topDirs"))}</h2>\n<div class=\"scroll\"><table>\n<tr><th>{H(Loc.T("drep.folder"))}</th>"
                 + $"<th class=\"num\">{H(DiffExport.KindLabel(DiffKind.Added))}</th><th class=\"num\">{H(DiffExport.KindLabel(DiffKind.Removed))}</th>"
                 + $"<th class=\"num\">{H(DiffExport.KindLabel(DiffKind.Modified))}</th><th class=\"num\">{H(DiffExport.KindLabel(DiffKind.MetadataChanged))}</th></tr>\n");
             foreach (var (folder, ad, rm, md, mt) in top)
@@ -159,8 +159,8 @@ public static class DiffReport
             sb.Append("</table></div>\n");
         }
 
-        sb.Append($"<h2>{H(Loc.T("rep.changes"))}</h2>\n<div class=\"tools\">"
-            + $"<button class=\"on\" data-k=\"\">{H(Loc.T("rep.all"))}</button>"
+        sb.Append($"<h2>{H(Loc.T("drep.changes"))}</h2>\n<div class=\"tools\">"
+            + $"<button class=\"on\" data-k=\"\">{H(Loc.T("drep.all"))}</button>"
             + $"<button data-k=\"added\">{H(DiffExport.KindLabel(DiffKind.Added))}</button>"
             + $"<button data-k=\"removed\">{H(DiffExport.KindLabel(DiffKind.Removed))}</button>"
             + $"<button data-k=\"modified\">{H(DiffExport.KindLabel(DiffKind.Modified))}</button>"
@@ -191,7 +191,7 @@ public static class DiffReport
         sb.Append("</table></div>\n");
         if (r.Errors.Count > 0)
         {
-            sb.Append($"<h2>{H(Loc.T("rep.errors"))}</h2>\n<div class=\"scroll\"><table>\n");
+            sb.Append($"<h2>{H(Loc.T("drep.errors"))}</h2>\n<div class=\"scroll\"><table>\n");
             foreach (var (path, msg) in r.Errors)
             {
                 sb.Append($"<tr><td class=\"path\">{H(path)}</td><td>{H(msg)}</td></tr>\n");
@@ -235,7 +235,7 @@ public static class DiffReport
     {
         EnsureFonts();
         var doc = new Document();
-        doc.Info.Title = Loc.T("rep.title");
+        doc.Info.Title = Loc.T("drep.title");
         doc.Info.Author = "VirtualDisk Inspector " + AppInfo.Version;
         var normal = doc.Styles[StyleNames.Normal]!;
         normal.Font.Name = Font;
@@ -263,7 +263,7 @@ public static class DiffReport
         footer.Format.Font.Size = 7;
         footer.Format.Font.Color = Colors.Gray;
         footer.AddText($"VirtualDisk Inspector {AppInfo.Version} · {Path.GetFileName(r.ImageA)} / {Path.GetFileName(r.ImageB)} · ");
-        var pageText = Loc.T("rep.page");
+        var pageText = Loc.T("drep.page");
         var p0 = pageText.IndexOf("{0}", StringComparison.Ordinal);
         var p1 = pageText.IndexOf("{1}", StringComparison.Ordinal);
         if (p0 >= 0 && p1 > p0)
@@ -275,8 +275,8 @@ public static class DiffReport
             footer.AddText(pageText[(p1 + 3)..]);
         }
 
-        section.AddParagraph(Loc.T("rep.title"), StyleNames.Heading1);
-        var sub = section.AddParagraph(Loc.T("rep.created", Now(), AppInfo.Version));
+        section.AddParagraph(Loc.T("drep.title"), StyleNames.Heading1);
+        var sub = section.AddParagraph(Loc.T("drep.created", Now(), AppInfo.Version));
         sub.Format.Font.Color = Colors.Gray;
         sub.Format.SpaceAfter = Unit.FromPoint(10);
 
@@ -293,10 +293,10 @@ public static class DiffReport
             row.Cells[2].AddParagraph(Breakable(b));
         }
 
-        MetaRow(Loc.T("rep.image"), r.ImageA, r.ImageB);
-        MetaRow(Loc.T("rep.fileInfo"), FileInfoText(r.ImageA), FileInfoText(r.ImageB));
-        MetaRow(Loc.T("rep.volume"), r.VolumeA, r.VolumeB);
-        MetaRow(Loc.T("rep.entries"), r.EntriesA.ToString("N0", CultureInfo.CurrentCulture), r.EntriesB.ToString("N0", CultureInfo.CurrentCulture));
+        MetaRow(Loc.T("drep.image"), r.ImageA, r.ImageB);
+        MetaRow(Loc.T("drep.fileInfo"), FileInfoText(r.ImageA), FileInfoText(r.ImageB));
+        MetaRow(Loc.T("drep.volume"), r.VolumeA, r.VolumeB);
+        MetaRow(Loc.T("drep.entries"), r.EntriesA.ToString("N0", CultureInfo.CurrentCulture), r.EntriesB.ToString("N0", CultureInfo.CurrentCulture));
 
         var info = NewTable(section, [width * 0.22, width * 0.78]);
         info.Format.SpaceBefore = Unit.FromPoint(4);
@@ -307,20 +307,20 @@ public static class DiffReport
             row.Cells[1].AddParagraph(Breakable(v));
         }
 
-        InfoRow(Loc.T("rep.method"), ModeText(r));
-        InfoRow(Loc.T("rep.duration"), DiffText.FormatDuration(r.Duration));
+        InfoRow(Loc.T("drep.method"), ModeText(r));
+        InfoRow(Loc.T("drep.duration"), DiffText.FormatDuration(r.Duration));
         if (r.Mode == DiffMode.Thorough)
         {
-            InfoRow(Loc.T("rep.hashed"), PathUtil.FormatSize(r.BytesHashed));
+            InfoRow(Loc.T("drep.hashed"), PathUtil.FormatSize(r.BytesHashed));
         }
 
-        InfoRow(Loc.T("rep.ignore"), r.Ignore.Count == 0 ? Loc.T("rep.none") : string.Join("   ", r.Ignore));
-        var note = section.AddParagraph(Loc.T(r.Mode == DiffMode.Thorough ? "rep.thoroughNote" : "rep.quickNote") + " " + Loc.T("rep.legend"));
+        InfoRow(Loc.T("drep.ignore"), r.Ignore.Count == 0 ? Loc.T("drep.none") : string.Join("   ", r.Ignore));
+        var note = section.AddParagraph(Loc.T(r.Mode == DiffMode.Thorough ? "drep.thoroughNote" : "drep.quickNote") + " " + Loc.T("drep.legend"));
         note.Format.SpaceBefore = Unit.FromPoint(6);
         Muted(note);
 
         // Summary
-        section.AddParagraph(Loc.T("rep.summary"), StyleNames.Heading2);
+        section.AddParagraph(Loc.T("drep.summary"), StyleNames.Heading2);
         var sum = NewTable(section, [width * 0.2, width * 0.2, width * 0.2, width * 0.2, width * 0.2]);
         var labels = sum.AddRow();
         var values = sum.AddRow();
@@ -347,11 +347,11 @@ public static class DiffReport
         var top = TopFolders(r);
         if (top.Count > 0)
         {
-            section.AddParagraph(Loc.T("rep.topDirs"), StyleNames.Heading2);
+            section.AddParagraph(Loc.T("drep.topDirs"), StyleNames.Heading2);
             var t = NewTable(section, [width * 0.44, width * 0.14, width * 0.14, width * 0.14, width * 0.14]);
             var hr = t.AddRow();
             hr.HeadingFormat = true;
-            Muted(hr.Cells[0].AddParagraph(Loc.T("rep.folder")));
+            Muted(hr.Cells[0].AddParagraph(Loc.T("drep.folder")));
             for (var k = 0; k < 4; k++)
             {
                 var hp = hr.Cells[k + 1].AddParagraph(kinds[k].Label);
@@ -374,10 +374,10 @@ public static class DiffReport
         }
 
         // All changes
-        section.AddParagraph(Loc.T("rep.changes"), StyleNames.Heading2);
+        section.AddParagraph(Loc.T("drep.changes"), StyleNames.Heading2);
         if (r.Items.Count > PdfRowLimit)
         {
-            Muted(section.AddParagraph(Loc.T("rep.truncated", PdfRowLimit))).Format.SpaceAfter = Unit.FromPoint(4);
+            Muted(section.AddParagraph(Loc.T("drep.truncated", PdfRowLimit))).Format.SpaceAfter = Unit.FromPoint(4);
         }
 
         var ct = NewTable(section, [width * 0.19, width * 0.48, width * 0.18, width * 0.15]);
@@ -417,7 +417,7 @@ public static class DiffReport
 
         if (r.Errors.Count > 0)
         {
-            section.AddParagraph(Loc.T("rep.errors"), StyleNames.Heading2);
+            section.AddParagraph(Loc.T("drep.errors"), StyleNames.Heading2);
             var et = NewTable(section, [width * 0.5, width * 0.5]);
             foreach (var (path, msg) in r.Errors.Take(PdfRowLimit))
             {

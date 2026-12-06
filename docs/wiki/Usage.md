@@ -42,6 +42,25 @@ the target folder afterwards. A report lists renamed and skipped entries.
 - On Linux, names are kept unchanged and the Unix permissions (rwx) are applied.
 - You can also drag files into Explorer or a Linux file manager (up to 500 MB / 5,000 files).
 
+## Right-click menu (Explorer / file manager)
+
+After installation (or menu `…` → *Add to right-click menu*) disk images get a submenu **VirtualDisk Inspector**:
+
+| Entry | Effect |
+|---|---|
+| Open | opens the image in the main window |
+| Extract to… | small dialog: choose volumes (unlock encrypted ones), target folder and what to do with existing files |
+| Extract to folder next to it | starts immediately: everything readable goes into a folder named after the image (`server.vmdk` → `server\`), several volumes into one sub-folder each; the folder opens afterwards |
+| Compare with… | opens the [comparison](Compare) with this image as A and asks for B |
+
+**Windows:** Windows 11 shows the submenu under *Show more options* (Shift+F10); Windows 10 directly.
+**Linux:** Dolphin (KDE) – submenu *VirtualDisk Inspector*; Nemo (Cinnamon) – entries *VirtualDisk Inspector: …*;
+Thunar (XFCE) – submenu, after restarting Thunar (`thunar -q`); Nautilus (GNOME) – under *Scripts → VirtualDisk
+Inspector* (Nautilus offers no per-file-type menus without extensions). The .deb sets up Dolphin and Nemo for all users;
+menu `…` → *Add to application menu, “Open with” and file manager* sets up all installed file managers for the current user.
+
+Command line equivalent: `vdinspect extract-all <image> [-o <target>]`.
+
 ## Appearance and language
 
 Menu `…` → **Appearance**: automatic (follows the system), light or dark – applies instantly.

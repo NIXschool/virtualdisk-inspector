@@ -39,6 +39,9 @@ ln -s /opt/virtualdisk-inspector/virtualdisk-inspector "$P/usr/bin/virtualdisk-i
 ln -s /opt/virtualdisk-inspector/vdinspect "$P/usr/bin/vdinspect"
 install -D -m 644 "$HERE/virtualdisk-inspector.desktop" "$P/usr/share/applications/virtualdisk-inspector.desktop"
 for s in 48 64 128 256 512; do install -D -m 644 "$HERE/icon-$s.png" "$P/usr/share/icons/hicolor/${s}x${s}/apps/virtualdisk-inspector.png"; done
+# Right-click menus for Dolphin (KDE) and Nemo (Cinnamon), system-wide; Nautilus/Thunar via the in-app menu.
+"$OUT/virtualdisk-inspector" --export-fm-files "$P" virtualdisk-inspector
+find "$P/usr/share/kio" "$P/usr/share/nemo" -type f -exec chmod 644 {} +
 DOC="$P/usr/share/doc/virtualdisk-inspector"; mkdir -p "$DOC"
 install -m 644 README.md README.de.md LICENSE DISCLAIMER.md THIRD-PARTY-NOTICES.md "$DOC/"
 cat > "$DOC/copyright" <<COPY

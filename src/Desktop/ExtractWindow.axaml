@@ -28,7 +28,7 @@
             <RadioButton x:Name="RenameRadio" Content="{l:T dlg.extract.rename}" GroupName="ow" />
         </StackPanel>
 
-        <CheckBox x:Name="OpenAfterBox" Content="{l:T dlg.extract.openAfter}" Margin="0,16,0,0" />
+        <CheckBox x:Name="OpenAfterBox" Content="{l:T dlg.extract.openAfterLinux}" Margin="0,16,0,0" />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0" Spacing="8">
             <Button Content="{l:T dlg.extract.ok}" IsDefault="True" Padding="20,6" Click="Ok_Click" Classes="accent" />

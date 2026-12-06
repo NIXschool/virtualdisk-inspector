@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
+using VirtualDiskInspector.Core.Localization;
 
 namespace VirtualDiskInspector.App;
 
@@ -11,6 +12,8 @@ internal static class ShellIntegration
     public static readonly string[] ImageExtensions = [".vmdk", ".ova", ".ovf", ".vhd", ".vhdx", ".avhdx", ".vdi", ".qcow2", ".qcow", ".img", ".iso", ".dmg", ".xva"];
 
     private const string ProgId = "VirtualDiskInspector.Image";
+
+    private const string MenuKey = "VirtualDiskInspector";
 
     public static string TempRoot { get; } = Path.Combine(Path.GetTempPath(), "VirtualDiskInspector", Environment.ProcessId.ToString());
 
@@ -75,11 +78,46 @@ internal static class ShellIntegration
 
         foreach (var ext in ImageExtensions)
         {
-            using var key = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{ext}\OpenWithProgids");
-            key.SetValue(ProgId, Array.Empty<byte>(), RegistryValueKind.None);
+            using (var key = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{ext}\OpenWithProgids"))
+            {
+                key.SetValue(ProgId, Array.Empty<byte>(), RegistryValueKind.None);
+            }
+
+            RegisterContextMenu(ext, exe);
         }
 
         NotifyShell();
+    }
+
+    /// <summary>
+    /// Right-click submenu "VirtualDisk Inspector" for one extension (classic Explorer menu; Windows 11 lists it under
+    /// "Show more options"). SystemFileAssociations applies regardless of which program owns the extension.
+    /// </summary>
+    private static void RegisterContextMenu(string ext, string exe)
+    {
+        using var menu = Registry.CurrentUser.CreateSubKey($@"Software\Classes\SystemFileAssociations\{ext}\shell\{MenuKey}");
+        menu.SetValue("MUIVerb", "VirtualDisk Inspector");
+        menu.SetValue("Icon", $"\"{exe}\",0");
+        menu.SetValue("SubCommands", "");
+        (string Key, string Label, string Args, bool SeparatorBefore)[] items =
+        [
+            ("1open", Loc.T("ctx.open"), "\"%1\"", false),
+            ("2extractTo", Loc.T("ctx.extractTo"), "--extract-to \"%1\"", true),
+            ("3extractHere", Loc.T("ctx.extractHere"), "--extract-here \"%1\"", false),
+            ("4compare", Loc.T("ctx.compare"), "--compare-with \"%1\"", true),
+        ];
+        foreach (var (key, label, args, separator) in items)
+        {
+            using var item = menu.CreateSubKey($@"shell\{key}");
+            item.SetValue("MUIVerb", label);
+            if (separator)
+            {
+                item.SetValue("CommandFlags", 0x20, RegistryValueKind.DWord); // ECF_SEPARATORBEFORE
+            }
+
+            using var cmd = item.CreateSubKey("command");
+            cmd.SetValue("", $"\"{exe}\" {args}");
+        }
     }
 
     public static void UnregisterOpenWith()
@@ -90,6 +128,7 @@ internal static class ShellIntegration
         {
             using var key = Registry.CurrentUser.OpenSubKey($@"Software\Classes\{ext}\OpenWithProgids", writable: true);
             key?.DeleteValue(ProgId, false);
+            Registry.CurrentUser.DeleteSubKeyTree($@"Software\Classes\SystemFileAssociations\{ext}\shell\{MenuKey}", false);
         }
 
         NotifyShell();

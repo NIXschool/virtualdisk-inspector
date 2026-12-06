@@ -1665,7 +1665,8 @@ public partial class MainWindow : Window
         try
         {
             LinuxShell.RegisterDesktopEntry();
-            await MessageDialog.ShowAsync(this, Loc.T("linux.registered"));
+            var managers = FileManagerMenus.Register(LinuxShell.ExecutablePath);
+            await MessageDialog.ShowAsync(this, Loc.T("fm.registered", managers.Count > 0 ? string.Join(", ", managers) : "–"));
         }
         catch (Exception ex)
         {
@@ -1761,6 +1762,23 @@ public partial class MainWindow : Window
 
         await Task.Delay(1800);
         Save(this, output);
+    }
+
+    internal static void SaveScreenshot(Window w, string output) => Save(w, output);
+
+    /// <summary>File manager "Compare with…": opens the image, then the comparison window asking for image B.</summary>
+    internal async Task OpenCompareWithAsync(string image)
+    {
+        await OpenImagesAsync([image]);
+        var session = _sessions.FirstOrDefault(s => s.SourcePath == Path.GetFullPath(image));
+        if (session == null)
+        {
+            return;
+        }
+
+        var win = new CompareWindow(_sessions, session.Volumes.FirstOrDefault(v => v.IsBrowsable));
+        win.Show(this);
+        await win.AddImageAsync();
     }
 
     private static void Save(Window w, string output)

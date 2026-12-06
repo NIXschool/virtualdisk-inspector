@@ -13,6 +13,7 @@ vdinspect find    <image> <vol> <muster> [pfad]
 vdinspect extract <image> <vol> <pfad>... -o <ziel> [--full-path] [--skip|--rename]
 vdinspect export-volume <image> <vol> <ziel.img>
 vdinspect export-disk   <image> <disk> <ziel.img>
+vdinspect extract-all <image> [-o <ziel>] [--skip|--rename]
 vdinspect diff    <imageA> <vol> <imageB> <vol> [--thorough] [--preset auto|linux|windows|none]
                   [--ignore <muster>]... [--json <datei>] [--csv <datei>] [--report <datei.pdf|.html>]
 ```
@@ -41,6 +42,9 @@ vdinspect extract server.ovf 1 /var/www /etc/nginx -o ./backup --full-path
 # Verschlüsselte Linux-Installation: Passwort abfragen (ohne Anzeige)
 vdinspect info laptop.vdi --ask-password
 vdinspect extract laptop.vdi 4 /home/user/Documents -o ./docs --ask-password
+
+# Alles Lesbare (alle Volumes) in einen Ordner neben dem Image entpacken
+vdinspect extract-all server.vmdk
 
 # Partition als Rohabbild speichern
 vdinspect export-volume disk.vhdx 2 partition2.img

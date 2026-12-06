@@ -18,6 +18,33 @@ public partial class App : Application
         ThemeManager.Init(themeArg >= 0 && themeArg + 1 < e.Args.Length ? e.Args[themeArg + 1] : settings.Theme);
 
         var args = e.Args;
+
+        // Explorer context menu: "Extract to…" / "Extract to folder next to it" open only the small extraction window.
+        var quickImage = Arg(args, "--extract-to") ?? Arg(args, "--extract-here");
+        if (quickImage != null)
+        {
+            var quick = new QuickExtractWindow(quickImage, fast: Arg(args, "--extract-here") != null);
+            MainWindow = quick;
+            var shotPath = Arg(args, "--screenshot");
+            if (shotPath != null)
+            {
+                // Test: no Explorer window, render the finished dialog to PNG.
+                quick.TestMode = true;
+                quick.WindowStartupLocation = WindowStartupLocation.Manual;
+                quick.Left = -30000;
+                quick.ShowActivated = false;
+                quick.Completed += async () =>
+                {
+                    await Task.Delay(600);
+                    VirtualDiskInspector.App.MainWindow.SaveScreenshot(quick, shotPath);
+                    Shutdown();
+                };
+            }
+
+            quick.Show();
+            return;
+        }
+
         var window = new MainWindow();
         MainWindow = window;
 
@@ -45,7 +72,13 @@ public partial class App : Application
         }
 
         window.Show();
-        var files = args.Where((a, i) => !a.StartsWith("--", StringComparison.Ordinal) && (i == 0 || args[i - 1] != "--lang")).ToList();
+        if (Arg(args, "--compare-with") is { } compareImage)
+        {
+            await window.OpenCompareWithAsync(compareImage);
+            return;
+        }
+
+        var files = args.Where((a, i) => !a.StartsWith("--", StringComparison.Ordinal) && (i == 0 || args[i - 1] is not ("--lang" or "--theme"))).ToList();
         if (files.Count > 0)
         {
             await window.OpenImagesAsync(files);

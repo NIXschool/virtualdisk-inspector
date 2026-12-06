@@ -8,11 +8,14 @@ internal static class LinuxShell
 {
     public static readonly string[] ImageExtensions = [".vmdk", ".ova", ".ovf", ".vhd", ".vhdx", ".avhdx", ".vdi", ".qcow2", ".qcow", ".img", ".iso", ".dmg", ".xva", ".raw"];
 
-    private static readonly string[] MimeTypes =
+    // Current shared-mime-info names (x-vmdk-disk, x-vhdx-disk, …) plus the older VirtualBox ones.
+    internal static readonly string[] MimeTypes =
     [
+        "application/x-vmdk-disk", "application/x-vhd-disk", "application/x-vhdx-disk", "application/x-vdi-disk",
+        "application/x-qemu-disk", "application/ovf", "application/x-raw-disk-image", "application/x-cd-image",
+        "application/x-apple-diskimage",
         "application/x-virtualbox-vmdk", "application/x-virtualbox-vdi", "application/x-virtualbox-vhd", "application/x-virtualbox-vhdx",
-        "application/x-virtualbox-ova", "application/x-virtualbox-ovf", "application/x-raw-disk-image", "application/x-cd-image",
-        "application/x-apple-diskimage", "application/x-vmdk", "application/x-ovf", "application/x-qemu-disk",
+        "application/x-virtualbox-ova", "application/x-virtualbox-ovf", "application/x-vmdk", "application/x-ovf",
     ];
 
     public static string TempRoot { get; } = Path.Combine(Path.GetTempPath(), "VirtualDiskInspector", Environment.ProcessId.ToString());
@@ -75,7 +78,11 @@ internal static class LinuxShell
         if (File.Exists(DesktopFile)) File.Delete(DesktopFile);
         if (File.Exists(IconFile)) File.Delete(IconFile);
         TryRun("update-desktop-database", Path.GetDirectoryName(DesktopFile)!);
+        FileManagerMenus.Unregister();
     }
+
+    internal static bool OnPath(string program) =>
+        (Environment.GetEnvironmentVariable("PATH") ?? "").Split(':').Any(d => d.Length > 0 && File.Exists(Path.Combine(d, program)));
 
     private static void TryRun(string cmd, string arg)
     {

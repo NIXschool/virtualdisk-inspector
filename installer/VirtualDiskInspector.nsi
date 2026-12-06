@@ -92,11 +92,53 @@ LangString Need64 ${LANG_SPANISH} "VirtualDisk Inspector requiere Windows de 64 
 LangString Need64 ${LANG_ITALIAN} "VirtualDisk Inspector richiede Windows a 64 bit."
 LangString Need64 ${LANG_GREEK} "Το VirtualDisk Inspector απαιτεί Windows 64 bit."
 
+LangString CtxOpen ${LANG_ENGLISH} "Open"
+LangString CtxOpen ${LANG_GERMAN} "Öffnen"
+LangString CtxOpen ${LANG_FRENCH} "Ouvrir"
+LangString CtxOpen ${LANG_SPANISH} "Abrir"
+LangString CtxOpen ${LANG_ITALIAN} "Apri"
+LangString CtxOpen ${LANG_GREEK} "Άνοιγμα"
+LangString CtxExtractTo ${LANG_ENGLISH} "Extract to…"
+LangString CtxExtractTo ${LANG_GERMAN} "Entpacken nach…"
+LangString CtxExtractTo ${LANG_FRENCH} "Extraire vers…"
+LangString CtxExtractTo ${LANG_SPANISH} "Extraer en…"
+LangString CtxExtractTo ${LANG_ITALIAN} "Estrai in…"
+LangString CtxExtractTo ${LANG_GREEK} "Εξαγωγή σε…"
+LangString CtxExtractHere ${LANG_ENGLISH} "Extract to folder next to it"
+LangString CtxExtractHere ${LANG_GERMAN} "In Ordner daneben entpacken"
+LangString CtxExtractHere ${LANG_FRENCH} "Extraire dans un dossier à côté"
+LangString CtxExtractHere ${LANG_SPANISH} "Extraer en una carpeta al lado"
+LangString CtxExtractHere ${LANG_ITALIAN} "Estrai in una cartella accanto"
+LangString CtxExtractHere ${LANG_GREEK} "Εξαγωγή σε φάκελο δίπλα"
+LangString CtxCompare ${LANG_ENGLISH} "Compare with…"
+LangString CtxCompare ${LANG_GERMAN} "Vergleichen mit…"
+LangString CtxCompare ${LANG_FRENCH} "Comparer avec…"
+LangString CtxCompare ${LANG_SPANISH} "Comparar con…"
+LangString CtxCompare ${LANG_ITALIAN} "Confronta con…"
+LangString CtxCompare ${LANG_GREEK} "Σύγκριση με…"
+
+; "Open with" entry plus the right-click submenu "VirtualDisk Inspector" (SystemFileAssociations: independent of the
+; program that owns the extension; Windows 11 shows it under "Show more options").
+!define CTXKEY "shell\VirtualDiskInspector"
 !macro RegisterExt EXT
   WriteRegBin HKLM "Software\Classes\${EXT}\OpenWithProgids" "${PROGID}" ""
+  WriteRegStr HKLM "Software\Classes\SystemFileAssociations\${EXT}\${CTXKEY}" "MUIVerb" "${APPNAME}"
+  WriteRegStr HKLM "Software\Classes\SystemFileAssociations\${EXT}\${CTXKEY}" "Icon" '"$INSTDIR\${EXENAME}",0'
+  WriteRegStr HKLM "Software\Classes\SystemFileAssociations\${EXT}\${CTXKEY}" "SubCommands" ""
+  WriteRegStr HKLM "Software\Classes\SystemFileAssociations\${EXT}\${CTXKEY}\shell\1open" "MUIVerb" "$(CtxOpen)"
+  WriteRegStr HKLM "Software\Classes\SystemFileAssociations\${EXT}\${CTXKEY}\shell\1open\command" "" '"$INSTDIR\${EXENAME}" "%1"'
+  WriteRegStr HKLM "Software\Classes\SystemFileAssociations\${EXT}\${CTXKEY}\shell\2extractTo" "MUIVerb" "$(CtxExtractTo)"
+  WriteRegDWORD HKLM "Software\Classes\SystemFileAssociations\${EXT}\${CTXKEY}\shell\2extractTo" "CommandFlags" 0x20
+  WriteRegStr HKLM "Software\Classes\SystemFileAssociations\${EXT}\${CTXKEY}\shell\2extractTo\command" "" '"$INSTDIR\${EXENAME}" --extract-to "%1"'
+  WriteRegStr HKLM "Software\Classes\SystemFileAssociations\${EXT}\${CTXKEY}\shell\3extractHere" "MUIVerb" "$(CtxExtractHere)"
+  WriteRegStr HKLM "Software\Classes\SystemFileAssociations\${EXT}\${CTXKEY}\shell\3extractHere\command" "" '"$INSTDIR\${EXENAME}" --extract-here "%1"'
+  WriteRegStr HKLM "Software\Classes\SystemFileAssociations\${EXT}\${CTXKEY}\shell\4compare" "MUIVerb" "$(CtxCompare)"
+  WriteRegDWORD HKLM "Software\Classes\SystemFileAssociations\${EXT}\${CTXKEY}\shell\4compare" "CommandFlags" 0x20
+  WriteRegStr HKLM "Software\Classes\SystemFileAssociations\${EXT}\${CTXKEY}\shell\4compare\command" "" '"$INSTDIR\${EXENAME}" --compare-with "%1"'
 !macroend
 !macro UnregisterExt EXT
   DeleteRegValue HKLM "Software\Classes\${EXT}\OpenWithProgids" "${PROGID}"
+  DeleteRegKey HKLM "Software\Classes\SystemFileAssociations\${EXT}\${CTXKEY}"
 !macroend
 
 Function .onInit

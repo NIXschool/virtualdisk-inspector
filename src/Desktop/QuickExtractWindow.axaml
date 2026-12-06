@@ -1,0 +1,59 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:VirtualDiskInspector.Desktop"
+        x:Class="VirtualDiskInspector.Desktop.QuickExtractWindow"
+        Title="{l:T dlg.extract.title}" Width="640" SizeToContent="Height" CanResize="False"
+        Icon="/Assets/logo.png" WindowStartupLocation="CenterScreen" FontSize="13"
+        Background="{DynamicResource ContentBrush}" Foreground="{DynamicResource TextBrush}">
+    <StackPanel Margin="22,18,22,18">
+        <DockPanel>
+            <PathIcon Data="{x:Static l:Icons.Disk}" Width="28" Height="28" Foreground="{DynamicResource AccentBrush}" Margin="0,0,14,0" VerticalAlignment="Top" />
+            <StackPanel>
+                <TextBlock x:Name="ImageName" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="ImageInfo" Classes="muted" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </DockPanel>
+
+        <StackPanel x:Name="OptionsPanel" Margin="0,16,0,0">
+            <TextBlock Text="{l:T qx.volumes}" FontWeight="SemiBold" Margin="0,0,0,6" />
+            <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6" Background="{DynamicResource PaneBrush}">
+                <StackPanel x:Name="VolumeRows" />
+            </Border>
+            <TextBlock x:Name="MultiHint" Text="{l:T qx.multiHint}" Classes="muted" FontSize="12" Margin="0,4,0,0" />
+
+            <TextBlock Text="{l:T dlg.extract.target}" Margin="0,14,0,6" FontWeight="SemiBold" />
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{l:T dlg.extract.browse}" Margin="8,0,0,0" Padding="12,4" Click="Browse_Click" />
+                <TextBox x:Name="TargetBox" VerticalContentAlignment="Center" />
+            </DockPanel>
+
+            <TextBlock Text="{l:T dlg.extract.exists}" Margin="0,14,0,6" FontWeight="SemiBold" />
+            <StackPanel Orientation="Horizontal" Spacing="18">
+                <RadioButton x:Name="OverwriteRadio" Content="{l:T dlg.extract.overwrite}" GroupName="ow" />
+                <RadioButton x:Name="SkipRadio" Content="{l:T dlg.extract.skip}" GroupName="ow" />
+                <RadioButton x:Name="RenameRadio" Content="{l:T dlg.extract.rename}" GroupName="ow" />
+            </StackPanel>
+            <CheckBox x:Name="OpenAfterBox" Content="{l:T dlg.extract.openAfterLinux}" Margin="0,10,0,0" />
+        </StackPanel>
+
+        <StackPanel x:Name="ProgressPanel" Margin="0,16,0,0" IsVisible="False">
+            <TextBlock x:Name="ProgressTitle" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            <ProgressBar x:Name="Progress" Height="6" MinHeight="6" Margin="0,8,0,6" Maximum="1000" />
+            <TextBlock x:Name="ProgressText" Classes="muted" />
+            <TextBlock x:Name="CurrentText" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+        </StackPanel>
+
+        <TextBlock x:Name="StatusText" Margin="0,12,0,0" TextWrapping="Wrap" />
+
+        <DockPanel Margin="0,20,0,0">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" Spacing="8">
+                <Button x:Name="LogButton" Content="{l:T qx.log}" Padding="14,6" Click="Log_Click" IsVisible="False" />
+                <Button x:Name="OpenFolderButton" Content="{l:T qx.openFolder}" Padding="14,6" Click="OpenFolder_Click" IsVisible="False" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button x:Name="StartButton" Content="{l:T dlg.extract.ok}" IsDefault="True" Padding="20,6" Click="Start_Click" IsEnabled="False" />
+                <Button x:Name="CloseButton" Content="{l:T app.cancel}" IsCancel="True" Padding="20,6" Click="Close_Click" />
+            </StackPanel>
+        </DockPanel>
+    </StackPanel>
+</Window>

@@ -1,0 +1,303 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Platform.Storage;
+using VirtualDiskInspector.Core;
+using VirtualDiskInspector.Core.Localization;
+
+namespace VirtualDiskInspector.Desktop;
+
+/// <summary>
+/// Extraction straight from the file manager context menu: "Extract to…" (choose volumes, folder and options) or
+/// "Extract to folder next to it" (starts immediately into a folder named after the image).
+/// </summary>
+public partial class QuickExtractWindow : Window
+{
+    private readonly string _imagePath = "";
+    private readonly bool _fast;
+    private readonly AppSettings _settings = AppSettings.Load();
+    private readonly Dictionary<VolumeNode, CheckBox> _checks = [];
+    private ImageSession? _session;
+    private CancellationTokenSource? _cts;
+    private ExtractResult? _result;
+    private string? _target;
+
+    public QuickExtractWindow()
+    {
+        InitializeComponent();
+    }
+
+    internal QuickExtractWindow(string imagePath, bool fast)
+        : this()
+    {
+        _imagePath = Path.GetFullPath(imagePath);
+        _fast = fast;
+        Title = Loc.T("qx.title", Path.GetFileName(_imagePath));
+        ImageName.Text = Path.GetFileName(_imagePath);
+        ImageInfo.Text = _imagePath;
+        OverwriteRadio.IsChecked = _settings.Overwrite == OverwriteMode.Overwrite;
+        SkipRadio.IsChecked = _settings.Overwrite == OverwriteMode.Skip;
+        RenameRadio.IsChecked = _settings.Overwrite == OverwriteMode.Rename;
+        OpenAfterBox.IsChecked = _settings.OpenFolderAfterExtract;
+        TargetBox.Text = QuickExtract.DefaultTarget(_imagePath);
+        if (fast)
+        {
+            OptionsPanel.IsVisible = false;
+            StartButton.IsVisible = false;
+        }
+
+        Opened += async (_, _) => await LoadAsync();
+        Closed += (_, _) =>
+        {
+            _cts?.Cancel();
+            _session?.Dispose();
+        };
+    }
+
+    /// <summary>Test hook: no file manager window, never closes by itself.</summary>
+    internal bool TestMode { get; set; }
+
+    /// <summary>Raised when the dialog is ready or the extraction finished – used by the screenshot test.</summary>
+    internal event Action? Completed;
+
+    private async Task LoadAsync()
+    {
+        StatusText.Text = Loc.T("qx.opening", Path.GetFileName(_imagePath));
+        try
+        {
+            _session = await Task.Run(() => ImageSession.Open(_imagePath));
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = ex.Message;
+            CloseButton.Content = Loc.T("qx.close");
+            Completed?.Invoke();
+            return;
+        }
+
+        StatusText.Text = "";
+        ImageInfo.Text = string.Join(" · ", _session.Disks.Select(d => $"{d.Format} {PathUtil.FormatSize(d.Capacity)}")) + " · " + Path.GetDirectoryName(_imagePath);
+
+        if (_fast)
+        {
+            foreach (var vol in _session.Volumes.Where(v => v.CanUnlock).ToList())
+            {
+                await new UnlockWindow(vol).ShowDialog<bool>(this);
+            }
+
+            await StartAsync(QuickExtract.DefaultVolumes(_session), QuickExtract.DefaultTarget(_imagePath), OverwriteMode.Rename, openAfter: true);
+            return;
+        }
+
+        BuildRows();
+        StartButton.IsEnabled = true;
+        if (TestMode)
+        {
+            Completed?.Invoke();
+        }
+    }
+
+    private void BuildRows()
+    {
+        VolumeRows.Children.Clear();
+        _checks.Clear();
+        foreach (var vol in _session!.Volumes.Where(v => !v.IsUnlocked))
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
+            if (vol.CanUnlock)
+            {
+                var unlock = new Button { Content = Loc.T("qx.unlock"), Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(8, 0, 0, 0) };
+                unlock.Click += async (_, _) =>
+                {
+                    if (await new UnlockWindow(vol).ShowDialog<bool>(this))
+                    {
+                        BuildRows();
+                    }
+                };
+                DockPanel.SetDock(unlock, Dock.Right);
+                row.Children.Add(unlock);
+            }
+
+            var text = vol.Title + (vol.IsBrowsable || vol.IsEncrypted ? "" : "  – " + Loc.T("tree.notBrowsable", vol.FileSystemType ?? Loc.T("tree.unknownFs")));
+            var check = new CheckBox
+            {
+                Content = new TextBlock { Text = text, TextTrimming = TextTrimming.CharacterEllipsis },
+                IsChecked = vol.IsBrowsable,
+                IsEnabled = vol.IsBrowsable,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            check.Click += (_, _) => UpdateHint();
+            row.Children.Add(check);
+            VolumeRows.Children.Add(row);
+            if (vol.IsBrowsable)
+            {
+                _checks[vol] = check;
+            }
+        }
+
+        if (_checks.Count == 0 && !_session.Volumes.Any(v => v.CanUnlock))
+        {
+            StatusText.Text = Loc.T("qx.nothing");
+        }
+
+        UpdateHint();
+    }
+
+    private List<VolumeNode> Selected => _checks.Where(kv => kv.Value.IsChecked == true).Select(kv => kv.Key).ToList();
+
+    private void UpdateHint() => MultiHint.IsVisible = Selected.Count > 1;
+
+    private async void Browse_Click(object? sender, RoutedEventArgs e)
+    {
+        var options = new FolderPickerOpenOptions { Title = Loc.T("qx.chooseFolder") };
+        var parent = Path.GetDirectoryName(TargetBox.Text ?? "");
+        if (parent != null && Directory.Exists(parent))
+        {
+            options.SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(parent);
+        }
+
+        var folders = await StorageProvider.OpenFolderPickerAsync(options);
+        if (folders.FirstOrDefault()?.TryGetLocalPath() is { } path)
+        {
+            TargetBox.Text = path;
+        }
+    }
+
+    private async void Start_Click(object? sender, RoutedEventArgs e)
+    {
+        var volumes = Selected;
+        if (volumes.Count == 0)
+        {
+            StatusText.Text = Loc.T("qx.none");
+            return;
+        }
+
+        var target = (TargetBox.Text ?? "").Trim();
+        if (!Path.IsPathFullyQualified(target))
+        {
+            StatusText.Text = Loc.T("dlg.extract.needPath");
+            return;
+        }
+
+        var mode = SkipRadio.IsChecked == true ? OverwriteMode.Skip : RenameRadio.IsChecked == true ? OverwriteMode.Rename : OverwriteMode.Overwrite;
+        _settings.Overwrite = mode;
+        _settings.OpenFolderAfterExtract = OpenAfterBox.IsChecked == true;
+        _settings.LastExtractDir = target;
+        _settings.Save();
+        await StartAsync(volumes, target, mode, OpenAfterBox.IsChecked == true);
+    }
+
+    private async Task StartAsync(List<VolumeNode> volumes, string target, OverwriteMode mode, bool openAfter)
+    {
+        if (volumes.Count == 0)
+        {
+            StatusText.Text = Loc.T("qx.nothing");
+            Finish(showFolder: false);
+            return;
+        }
+
+        _target = target;
+        OptionsPanel.IsEnabled = false;
+        StartButton.IsEnabled = false;
+        ProgressPanel.IsVisible = true;
+        ProgressTitle.Text = target;
+        StatusText.Text = "";
+        Progress.IsIndeterminate = true;
+        _cts = new CancellationTokenSource();
+        var progress = new Progress<QuickExtractProgress>(p =>
+        {
+            var inner = p.Inner;
+            ProgressTitle.Text = Loc.T("qx.progress", p.Volume, p.Volumes, p.VolumeTitle);
+            if (inner.Phase == ExtractPhase.Analyze)
+            {
+                Progress.IsIndeterminate = true;
+                ProgressText.Text = Loc.T("ex.analyzingN", inner.FilesTotal, PathUtil.FormatSize(inner.BytesTotal));
+                return;
+            }
+
+            Progress.IsIndeterminate = false;
+            Progress.Value = inner.BytesTotal > 0 ? inner.BytesDone * 1000.0 / inner.BytesTotal : inner.FilesTotal > 0 ? inner.FilesDone * 1000.0 / inner.FilesTotal : 0;
+            ProgressText.Text = Loc.T("ex.progress", inner.FilesDone, inner.FilesTotal, PathUtil.FormatSize(inner.BytesDone), PathUtil.FormatSize(inner.BytesTotal));
+            CurrentText.Text = inner.CurrentPath ?? "";
+        });
+
+        var options = new ExtractOptions { Overwrite = mode };
+        try
+        {
+            var ct = _cts.Token;
+            _result = await Task.Run(() => QuickExtract.Run(volumes, target, options, progress, ct), ct);
+        }
+        catch (OperationCanceledException)
+        {
+            StatusText.Text = Loc.T("ex.cancelled");
+            Finish(showFolder: Directory.Exists(target));
+            return;
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = Loc.T("ex.failed") + " " + ex.Message;
+            Finish(showFolder: Directory.Exists(target));
+            return;
+        }
+
+        Progress.IsIndeterminate = false;
+        Progress.Value = 1000;
+        CurrentText.Text = "";
+        ProgressTitle.Text = target;
+        var r = _result;
+        var issues = r.Errors.Count + r.Renamed.Count + r.SkippedSpecial.Count + r.BrokenLinks.Count;
+        StatusText.Text = Loc.T("qx.done", r.Files, PathUtil.FormatSize(r.Bytes), r.Duration.ToString(@"mm\:ss"))
+            + (issues > 0 ? "\n" + Loc.T("qx.doneDetails", r.Errors.Count, r.Renamed.Count, r.SkippedSpecial.Count + r.BrokenLinks.Count) : "");
+        if (openAfter && !TestMode)
+        {
+            LinuxShell.Open(target);
+        }
+
+        if (_fast && openAfter && issues == 0 && !TestMode)
+        {
+            Close();
+            return;
+        }
+
+        Finish(showFolder: true);
+        LogButton.IsVisible = issues > 0;
+    }
+
+    private void Finish(bool showFolder)
+    {
+        _cts = null;
+        CloseButton.Content = Loc.T("qx.close");
+        OpenFolderButton.IsVisible = showFolder;
+        Completed?.Invoke();
+    }
+
+    private void Close_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_cts != null)
+        {
+            _cts.Cancel();
+            return;
+        }
+
+        Close();
+    }
+
+    private void OpenFolder_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_target != null && Directory.Exists(_target))
+        {
+            LinuxShell.Open(_target);
+        }
+    }
+
+    private void Log_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_result != null)
+        {
+            MessageDialog.ShowText(this, _result.Errors.Count > 0 ? Loc.T("ex.finishedErrors", _result.Errors.Count) : Loc.T("ex.finished"),
+                Loc.T("rep.target", _target) + "\n" + _result.BuildReport());
+        }
+    }
+}

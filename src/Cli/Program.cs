@@ -261,6 +261,33 @@ try
             return result.Errors.Count > 0 ? 2 : 0;
         }
 
+        case "extract-all":
+        {
+            // Like "Extract to folder next to it" in the file manager: all readable volumes, one sub-folder each.
+            var oi = Array.IndexOf(args, "-o");
+            var target = oi >= 0 && oi + 1 < args.Length ? Path.GetFullPath(args[oi + 1]) : QuickExtract.DefaultTarget(args[1]);
+            var volumes = QuickExtract.DefaultVolumes(session);
+            if (volumes.Count == 0)
+            {
+                throw new InvalidOperationException(Loc.T("qx.nothing"));
+            }
+
+            var opts = new ExtractOptions { Overwrite = args.Contains("--skip") ? OverwriteMode.Skip : args.Contains("--rename") ? OverwriteMode.Rename : OverwriteMode.Overwrite };
+            var lastLine = Stopwatch.StartNew();
+            var progress = new SyncProgress<QuickExtractProgress>(q =>
+            {
+                var p = q.Inner;
+                if (lastLine.ElapsedMilliseconds < 1000 && p.Phase != ExtractPhase.Done) return;
+                lastLine.Restart();
+                var phase = Loc.T(p.Phase switch { ExtractPhase.Analyze => "phase.analyze", ExtractPhase.Extract => "phase.extract", _ => "phase.done" });
+                Console.Error.WriteLine($"[{q.Volume}/{q.Volumes}] " + Loc.T("cli.progress", phase, p.FilesDone, p.FilesTotal, PathUtil.FormatSize(p.BytesDone), PathUtil.FormatSize(p.BytesTotal)));
+            });
+            var result = QuickExtract.Run(volumes, target, opts, progress);
+            Console.WriteLine(Loc.T("rep.target", target));
+            Console.WriteLine(result.BuildReport());
+            return result.Errors.Count == 0 ? 0 : 2;
+        }
+
         case "export-volume":
         {
             var vol = GetVolume(session, args, 2, requireFs: false);

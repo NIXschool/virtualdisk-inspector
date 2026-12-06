@@ -14,7 +14,7 @@ An idea by David Moes & Gerard Grommek · [NIXschool.com](https://nixschool.com)
 
 | Platform | File | Notes |
 |---|---|---|
-| Windows 10/11 x64 | `VirtualDiskInspector-<ver>-setup.exe` | installer (Program Files, start menu, “Open with”) |
+| Windows 10/11 x64 | `VirtualDiskInspector-<ver>-setup.exe` | installer (Program Files, start menu, “Open with”, right-click menu) |
 | Windows 10/11 x64 | `VirtualDiskInspector-<ver>-portable.exe` | single EXE, no installation |
 | Linux x64 | `virtualdisk-inspector_<ver>_amd64.deb` | Debian/Ubuntu: `sudo apt install ./virtualdisk-inspector_<ver>_amd64.deb` |
 | Linux x64 | `VirtualDiskInspector-<ver>-x86_64.AppImage` | single file: `chmod +x`, run |
@@ -49,7 +49,7 @@ Not supported: QCOW2 with legacy AES encryption or external data file, BitLocker
 - Drag & drop into Explorer or a Linux file manager (up to 500 MB / 5,000 files; larger selections via *Extract*), and drop images onto the window to open them.
 - Appearance: automatic (follows the system), light or dark – menu `…` → *Appearance*, switches instantly.
 - Six languages: English, Deutsch, Français, Español, Italiano, Ελληνικά – follows the system language; menu `…` → *Language* or `--lang de|en|fr|es|it|el`.
-- Integration: Explorer *Open with* (Windows) or application menu with MIME types (Linux) – via the installer/.deb or menu `…`.
+- Right-click menu **VirtualDisk Inspector** on disk images – *Open*, *Extract to…*, *Extract to folder next to it*, *Compare with…* – in Windows Explorer and in Dolphin, Nautilus (scripts), Nemo and Thunar on Linux; plus *Open with* / application menu. Set up by the installer/.deb or menu `…`.
 
 Extraction details: symlinks are resolved (cycles detected via inodes); broken links and device files are skipped and listed;
 on Windows, invalid names (`: * ? " < > |`, trailing dots, `CON`, …) and case collisions (`Makefile`/`makefile`) are renamed and
@@ -113,6 +113,7 @@ vdinspect find    <image> <vol> <pattern> [path]
 vdinspect extract <image> <vol> <path>... -o <target> [--full-path] [--skip|--rename]
 vdinspect export-volume <image> <vol> <target.img>
 vdinspect export-disk   <image> <disk> <target.img>
+vdinspect extract-all <image> [-o <target>] [--skip|--rename]
 vdinspect diff    <imageA> <vol> <imageB> <vol> [--thorough] [--preset auto|linux|windows|none]
                   [--ignore <pattern>]... [--json <file>] [--csv <file>] [--report <file.pdf|.html>]
 

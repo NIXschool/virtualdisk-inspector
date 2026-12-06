@@ -140,7 +140,10 @@ public partial class CompareWindow : Window
         _updating = false;
     }
 
-    private async void AddImage_Click(object sender, RoutedEventArgs e)
+    private async void AddImage_Click(object sender, RoutedEventArgs e) => await AddImageAsync();
+
+    /// <summary>Asks for another image and selects it as B.</summary>
+    internal async Task AddImageAsync()
     {
         var dlg = new OpenFileDialog
         {
