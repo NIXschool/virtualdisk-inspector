@@ -332,6 +332,7 @@ public sealed class VolumeNode
             {
                 Path = path,
                 Name = name,
+                LinkTarget = _fs is IUnixFileSystem ? SymlinkReader.ReadTarget(_fs, path) : null,
                 IsDirectory = isDir,
                 Length = isDir || special ? 0 : _fs.GetFileLength(path),
                 ModifiedUtc = mtime,

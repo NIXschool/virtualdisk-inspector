@@ -30,6 +30,9 @@ public sealed class FsEntry
 
     public string? Group { get; init; }
 
+    /// <summary>Target of a symbolic link as stored in the file system (null for other entries or if unknown).</summary>
+    public string? LinkTarget { get; init; }
+
     /// <summary>Set when the entry could not be read (e.g. a broken symbolic link).</summary>
     public string? Error { get; init; }
 

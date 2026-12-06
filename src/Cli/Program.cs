@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using VirtualDiskInspector.Core;
 using VirtualDiskInspector.Core.Crypto;
+using VirtualDiskInspector.Core.Diff;
 using VirtualDiskInspector.Core.Localization;
 
 // vdinspect – command line front end of VirtualDisk Inspector (also used for automated tests).
@@ -21,6 +22,20 @@ var keyfile = TakeOption(ref args, "--keyfile");
 var askPassword = TakeFlag(ref args, "--ask-password");
 var passwordStdin = TakeFlag(ref args, "--password-stdin");
 
+// diff options
+var thorough = TakeFlag(ref args, "--thorough");
+var preset = TakeOption(ref args, "--preset") ?? "auto";
+var jsonOut = TakeOption(ref args, "--json");
+var csvOut = TakeOption(ref args, "--csv");
+var ignores = new List<string>();
+while (TakeOption(ref args, "--ignore") is { } ig)
+{
+    ignores.Add(ig);
+}
+
+// Read a piped passphrase once – "diff" may need it for two images.
+byte[]? stdinSecret = passwordStdin ? System.Text.Encoding.UTF8.GetBytes(Console.In.ReadLine() ?? "") : null;
+
 if (args.Length < 2)
 {
     Console.WriteLine(Usage);
@@ -32,7 +47,7 @@ try
     using var session = ImageSession.Open(args[1]);
     if (keyfile != null || askPassword || passwordStdin)
     {
-        var exit = UnlockAll(session, keyfile, askPassword, passwordStdin);
+        var exit = UnlockAll(session, keyfile, askPassword, stdinSecret);
         if (exit != 0)
         {
             return exit;
@@ -144,6 +159,90 @@ try
             return 0;
         }
 
+        case "diff":
+        {
+            if (args.Length < 5)
+            {
+                Console.WriteLine(Usage);
+                return 1;
+            }
+
+            using var sessionB = ImageSession.Open(args[3]);
+            if (keyfile != null || askPassword || passwordStdin)
+            {
+                var exitB = UnlockAll(sessionB, keyfile, askPassword, stdinSecret);
+                if (exitB != 0)
+                {
+                    return exitB;
+                }
+            }
+
+            var volA = GetVolume(session, args, 2);
+            var volB = GetVolume(sessionB, args, 4);
+            var patterns = new List<string>(preset switch
+            {
+                "none" => [],
+                "linux" => DiffFilter.LinuxPreset,
+                "windows" => DiffFilter.WindowsPreset,
+                _ => volA.HasUnixMetadata || volB.HasUnixMetadata ? DiffFilter.LinuxPreset : DiffFilter.WindowsPreset,
+            });
+            patterns.AddRange(ignores);
+
+            var interactive = !Console.IsErrorRedirected;
+            var width = interactive ? Math.Max(20, Console.WindowWidth - 1) : 0;
+            var progress = new SyncProgress<DiffProgress>(p =>
+            {
+                if (interactive)
+                {
+                    var text = DiffText.Progress(p);
+                    Console.Error.Write("\r" + (text.Length > width ? text[..width] : text.PadRight(width)));
+                }
+            });
+            var result = DiffEngine.Compare(volA, volB, new DiffOptions { Mode = thorough ? DiffMode.Thorough : DiffMode.Quick, Ignore = patterns }, progress);
+            if (interactive)
+            {
+                Console.Error.Write("\r" + new string(' ', width) + "\r");
+            }
+
+            foreach (var i in result.Items)
+            {
+                var mark = i.Kind switch { DiffKind.Added => "+", DiffKind.Removed => "-", DiffKind.Modified => "M", _ => "m" };
+                var extra = i.Aspects != DiffAspects.None ? $"  ({DiffExport.AspectsLabel(i.Aspects)})" : "";
+                var link = i.Type == EntryType.Symlink ? $"  -> {(i.A?.LinkTarget != null && i.B?.LinkTarget != null ? i.A.LinkTarget + " => " + i.B.LinkTarget : (i.B ?? i.A)!.LinkTarget)}" : "";
+                Console.WriteLine($"{mark} {i.Path}{(i.IsDirectory ? "/" : "")}{link}{extra}");
+            }
+
+            Console.Error.WriteLine(Loc.T("diff.summary", result.Count(DiffKind.Added), result.Count(DiffKind.Removed),
+                result.Count(DiffKind.Modified), result.Count(DiffKind.MetadataChanged), result.Unchanged)
+                + $"  [{(thorough ? Loc.T("diff.thorough") : Loc.T("diff.quick"))}, {result.Duration.TotalSeconds:0.0} s]");
+            if (result.Errors.Count > 0)
+            {
+                Console.Error.WriteLine(Loc.T("diff.errors", result.Errors.Count));
+            }
+
+            if (jsonOut != null)
+            {
+                using (var f = File.Create(jsonOut))
+                {
+                    DiffExport.WriteJson(result, f);
+                }
+
+                Console.Error.WriteLine(Loc.T("diff.written", jsonOut));
+            }
+
+            if (csvOut != null)
+            {
+                using (var f = File.Create(csvOut))
+                {
+                    DiffExport.WriteCsv(result, f);
+                }
+
+                Console.Error.WriteLine(Loc.T("diff.written", csvOut));
+            }
+
+            return result.Errors.Count > 0 ? 2 : 0;
+        }
+
         case "export-volume":
         {
             var vol = GetVolume(session, args, 2, requireFs: false);
@@ -165,15 +264,8 @@ catch (Exception ex)
     return 3;
 }
 
-static int UnlockAll(ImageSession session, string? keyfile, bool ask, bool stdin)
+static int UnlockAll(ImageSession session, string? keyfile, bool ask, byte[]? stdinSecret)
 {
-    byte[]? stdinSecret = null;
-    if (stdin)
-    {
-        var line = Console.In.ReadLine() ?? "";
-        stdinSecret = System.Text.Encoding.UTF8.GetBytes(line);
-    }
-
     var rc = 0;
     foreach (var vol in session.Volumes.Where(v => v.CanUnlock).ToList())
     {
@@ -200,11 +292,6 @@ static int UnlockAll(ImageSession session, string? keyfile, bool ask, bool stdin
         {
             System.Security.Cryptography.CryptographicOperations.ZeroMemory(secret);
         }
-    }
-
-    if (stdinSecret != null)
-    {
-        System.Security.Cryptography.CryptographicOperations.ZeroMemory(stdinSecret);
     }
 
     return rc;
@@ -279,6 +366,12 @@ static VolumeNode GetVolume(ImageSession session, string[] args, int index, bool
     }
 
     return vol;
+}
+
+/// <summary>Synchronous IProgress for any type.</summary>
+internal sealed class SyncProgress<T>(Action<T> action) : IProgress<T>
+{
+    public void Report(T value) => action(value);
 }
 
 /// <summary>Synchronous IProgress (the default Progress&lt;T&gt; posts to the thread pool).</summary>
