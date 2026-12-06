@@ -1,0 +1,266 @@
+<Window x:Class="VirtualDiskInspector.App.CompareWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:VirtualDiskInspector.App"
+        Title="{l:T cmp.title}" Width="1280" Height="860" MinWidth="900" MinHeight="560"
+        Icon="pack://application:,,,/Assets/app.ico"
+        WindowStartupLocation="CenterOwner" FontSize="13"
+        Background="{DynamicResource ContentBrush}" Foreground="{DynamicResource TextBrush}">
+    <Window.Resources>
+        <!-- Status column: colour per kind (DynamicResource, so theme switches apply). -->
+        <Style x:Key="KindText" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Kind}" Value="Added">
+                    <Setter Property="Foreground" Value="{DynamicResource GreenBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="Removed">
+                    <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="Modified">
+                    <Setter Property="Foreground" Value="{DynamicResource WarnIconBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="MetadataChanged">
+                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="LineRow" TargetType="Border">
+            <Setter Property="Background" Value="Transparent" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Kind}" Value="Added">
+                    <Setter Property="Background" Value="{DynamicResource DiffAddBackBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="Removed">
+                    <Setter Property="Background" Value="{DynamicResource DiffDelBackBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="Gap">
+                    <Setter Property="Background" Value="{DynamicResource DiffGapBackBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <!-- Filter chips: checked = shown (accent border), unchecked = hidden (muted, dashed look). -->
+        <Style x:Key="FilterToggle" TargetType="ToggleButton">
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="IsChecked" Value="True" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bd" CornerRadius="12" Padding="12,4" BorderThickness="1"
+                                BorderBrush="{DynamicResource LineBrush}" Background="Transparent">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SelectedBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+            <Setter Property="Margin" Value="0,2,12,2" />
+        </Style>
+        <Style x:Key="Value" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,2,12,2" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Setup -->
+        <Border Grid.Row="0" Background="{DynamicResource PaneBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
+            <Expander x:Name="SetupExpander" IsExpanded="True" Margin="14,8,14,10" Header="{l:T cmp.title}" FontWeight="SemiBold">
+                <StackPanel Margin="0,8,0,0" TextElement.FontWeight="Normal">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="{l:T cmp.sideA}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                            <ComboBox x:Name="VolumeA" DisplayMemberPath="Display" SelectionChanged="Volume_SelectionChanged" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Style="{StaticResource IconButton}" Margin="10,22,10,0" VerticalAlignment="Top"
+                                Click="Swap_Click" ToolTip="{l:T cmp.swap}">
+                            <TextBlock Style="{StaticResource Glyph}" Text="&#xE8AB;" />
+                        </Button>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="{l:T cmp.sideB}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                            <ComboBox x:Name="VolumeB" DisplayMemberPath="Display" SelectionChanged="Volume_SelectionChanged" />
+                        </StackPanel>
+                    </Grid>
+                    <Button HorizontalAlignment="Left" Margin="0,8,0,0" Padding="12,4" Click="AddImage_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Glyph}" Text="&#xED25;" Foreground="{DynamicResource AccentBrush}" FontSize="14" />
+                            <TextBlock Text="{l:T cmp.addImage}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Grid Margin="0,14,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="24" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="{l:T cmp.mode}" FontWeight="SemiBold" Margin="0,0,0,6" />
+                            <RadioButton x:Name="QuickRadio" GroupName="mode" IsChecked="True" Content="{l:T diff.quick}" />
+                            <TextBlock Text="{l:T cmp.quickHint}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="28,0,0,8" />
+                            <RadioButton x:Name="ThoroughRadio" GroupName="mode" Content="{l:T diff.thorough}" />
+                            <TextBlock Text="{l:T cmp.thoroughHint}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="28,0,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <CheckBox x:Name="IgnoreSystemBox" IsChecked="True" Margin="0,24,0,8" />
+                            <TextBlock Text="{l:T cmp.ignoreExtra}" Foreground="{DynamicResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4" />
+                            <TextBox x:Name="IgnoreBox" AcceptsReturn="True" Height="64" VerticalScrollBarVisibility="Auto"
+                                     FontFamily="{StaticResource MonoFont}" FontSize="12" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Expander>
+        </Border>
+
+        <!-- Action / progress -->
+        <DockPanel Grid.Row="1" Margin="14,10,14,8">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                <Button x:Name="StartButton" Content="{l:T cmp.start}" Padding="22,6" Click="Start_Click" IsDefault="True" />
+                <Button x:Name="CancelButton" Content="{l:T app.cancel}" Padding="18,6" Margin="8,0,0,0" Click="Cancel_Click" Visibility="Collapsed" />
+            </StackPanel>
+            <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                <TextBlock x:Name="StatusText" TextWrapping="Wrap" />
+                <ProgressBar x:Name="Progress" Height="4" Margin="0,6,0,0" Visibility="Collapsed" Maximum="1000" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Results -->
+        <Grid Grid.Row="2" x:Name="ResultPanel" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <DockPanel Margin="14,0,14,8">
+                <Button DockPanel.Dock="Right" Padding="12,4" Click="Export_Click" x:Name="ExportButton">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Glyph}" Text="&#xE749;" FontSize="14" />
+                        <TextBlock Text="{l:T cmp.export}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="{l:T cmp.exportPdf}" Click="ExportPdf_Click" />
+                            <MenuItem Header="{l:T cmp.exportHtml}" Click="ExportHtml_Click" />
+                            <MenuItem Header="{l:T cmp.exportCsv}" Click="ExportCsv_Click" />
+                            <MenuItem Header="{l:T cmp.exportJson}" Click="ExportJson_Click" />
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
+                <Grid DockPanel.Dock="Right" Width="240" Margin="0,0,10,0">
+                    <TextBox x:Name="FilterBox" TextChanged="Filter_Changed" VerticalContentAlignment="Center" />
+                    <TextBlock x:Name="FilterHint" Text="{l:T cmp.filter}" IsHitTestVisible="False" VerticalAlignment="Center"
+                               Margin="12,0,0,0" Foreground="{DynamicResource MutedBrush}" />
+                </Grid>
+                <StackPanel Orientation="Horizontal">
+                    <ToggleButton x:Name="ShowAdded" Style="{StaticResource FilterToggle}" Click="Filter_Changed" />
+                    <ToggleButton x:Name="ShowRemoved" Style="{StaticResource FilterToggle}" Click="Filter_Changed" />
+                    <ToggleButton x:Name="ShowModified" Style="{StaticResource FilterToggle}" Click="Filter_Changed" />
+                    <ToggleButton x:Name="ShowMetadata" Style="{StaticResource FilterToggle}" Click="Filter_Changed" />
+                </StackPanel>
+            </DockPanel>
+
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MinWidth="360" />
+                    <ColumnDefinition Width="5" />
+                    <ColumnDefinition Width="430" MinWidth="280" />
+                </Grid.ColumnDefinitions>
+                <ListView x:Name="ResultList" Grid.Column="0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource LineBrush}"
+                          Background="{DynamicResource ContentBrush}" SelectionMode="Single"
+                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                          ItemContainerStyle="{StaticResource GridRowStyle}" SelectionChanged="ResultList_SelectionChanged">
+                    <ListView.View>
+                        <GridView>
+                            <GridViewColumn Header="{l:T diff.cStatus}" Width="115">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding StatusText}" Style="{StaticResource KindText}" Margin="6,0,0,0" />
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Header="{l:T diff.cPath}" Width="330">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding PathText}" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Header="{l:T diff.cType}" Width="80" DisplayMemberBinding="{Binding TypeText}" />
+                            <GridViewColumn Header="{l:T diff.cChanged}" Width="160" DisplayMemberBinding="{Binding ChangeText}" />
+                            <GridViewColumn Header="{l:T diff.cSize}" Width="120" DisplayMemberBinding="{Binding SizeText}" />
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+                <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="{DynamicResource LineBrush}" />
+                <DockPanel Grid.Column="2" Background="{DynamicResource PaneBrush}">
+                    <StackPanel DockPanel.Dock="Top" Margin="14,12,14,8">
+                        <TextBlock x:Name="DetailTitle" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Text="{l:T cmp.selectItem}" />
+                        <TextBlock x:Name="DetailStatus" Margin="0,2,0,8" />
+                        <Grid x:Name="DetailGrid">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                        </Grid>
+                        <TextBlock x:Name="LineInfo" Margin="0,8,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ListBox x:Name="LineList" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource LineBrush}"
+                             Background="{DynamicResource EditorBrush}" FontFamily="{StaticResource MonoFont}" FontSize="12"
+                             VirtualizingPanel.IsVirtualizing="True" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="Margin" Value="0" />
+                                <Setter Property="MinHeight" Value="0" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <ContentPresenter />
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource LineRow}" Padding="4,1">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding NumberA}" Width="38" TextAlignment="Right" Foreground="{DynamicResource LineNumberBrush}" />
+                                        <TextBlock Text="{Binding NumberB}" Width="38" TextAlignment="Right" Foreground="{DynamicResource LineNumberBrush}" />
+                                        <TextBlock Text="{Binding Sign}" Width="20" TextAlignment="Center" />
+                                        <TextBlock Text="{Binding Text}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

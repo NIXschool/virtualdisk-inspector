@@ -5,7 +5,8 @@
 [English](README.md) · **Deutsch**
 
 Virtuelle Festplatten unter **Windows und Linux** öffnen, durchsuchen, Dateien ansehen und einzelne Dateien oder ganze
-Ordner entpacken – ohne eine VM zu starten. Verschlüsselte LUKS- und BitLocker-Volumes lassen sich entsperren. Das Image wird nie verändert.
+Ordner entpacken – ohne eine VM zu starten. Verschlüsselte LUKS- und BitLocker-Volumes lassen sich entsperren, und zwei Disks lassen sich vergleichen (hinzugefügte,
+entfernte, veränderte Dateien, PDF-Bericht). Das Image wird nie verändert.
 
 Eine Idee von David Moes & Gerard Grommek · [NIXschool.com](https://nixschool.com) · info@nixschool.com
 
@@ -42,6 +43,7 @@ nur mit TPM (dann den Wiederherstellungsschlüssel verwenden).
 - Vorschau: Bilder, Text/Konfiguration/Code mit Syntax-Hervorhebung, `.gz`-Texte (rotierte Logs, Manpages), Hex-Ansicht für Binärdateien.
 - Auswahl, Ordner oder ganzes Volume entpacken: optional mit vollständigem Pfad, Überschreiben/Überspringen/Umbenennen, Fortschritt und Abbrechen, Protokoll umbenannter/übersprungener Einträge.
 - Rekursive Suche mit Platzhaltern, Rohabbild-Export eines Volumes als `.img`.
+- Zwei Volumes **vergleichen** (schnell oder per SHA-256) mit Zeilenvergleich und Bericht als PDF/HTML/CSV/JSON – siehe unten.
 - Maus-Zurück/Vor-Tasten (und Alt+←/→) navigieren im Verlauf; Zurück geht ohne Verlauf einen Ordner nach oben.
 - Doppelklick öffnet eine temporäre Kopie mit dem zugeordneten Programm.
 - Drag & Drop in den Explorer bzw. einen Linux-Dateimanager (bis 500 MB / 5.000 Dateien; größere Auswahlen über *Entpacken*); Images zum Öffnen ins Fenster ziehen.
@@ -88,6 +90,21 @@ To Go, 4K-Sektoren und Unicode-Passwörtern) sowie gegen unter Windows 11 versch
 vollständig und nur verwendeter Speicherplatz; Dateiinhalte und `cryptsetup`-Ausgabe identisch). Nicht unterstützt: reiner TPM-Schutz (Wiederherstellungsschlüssel verwenden)
 und Volumes von Windows Vista.
 
+## Volumes vergleichen
+
+**Vergleichen** in der Werkzeugleiste öffnet ein eigenes Fenster: Volume A (vorher) und B (nachher) wählen – aus demselben
+oder verschiedenen Images, auch verschlüsselte – und sehen, welche Dateien **hinzugefügt**, **entfernt**, **verändert**
+wurden oder nur ihre **Metadaten** (Rechte, Besitzer, Zeit) geändert haben. Zwei Verfahren, auswählbar mit Hinweis zur Dauer:
+
+- **Schnell** – Größe, Änderungszeit, Rechte, Besitzer; meist Sekunden.
+- **Gründlich** – SHA-256 jeder Datei auf beiden Seiten; findet jede Inhaltsänderung (grob 1–3 min pro 10 GB),
+  mit Fortschritt und Restzeit.
+
+Systemrauschen (`/proc`, `/tmp`, `/var/cache` … bzw. `pagefile.sys`, `Temp`, `Prefetch` …) wird standardmäßig
+ausgeblendet; eigene Muster lassen sich ergänzen. Textdateien zeigen einen Zeilenvergleich, symbolische Links werden über
+ihr Ziel verglichen. Das Ergebnis lässt sich als **PDF-Bericht**, eigenständiger **HTML-Bericht**, **CSV** oder **JSON**
+exportieren. Kommandozeile: `vdinspect diff <imageA> <vol> <imageB> <vol> [--thorough] [--report bericht.pdf]`.
+
 ## Kommandozeile (`vdinspect`)
 
 ```
@@ -98,6 +115,8 @@ vdinspect find    <image> <vol> <muster> [pfad]
 vdinspect extract <image> <vol> <pfad>... -o <ziel> [--full-path] [--skip|--rename]
 vdinspect export-volume <image> <vol> <ziel.img>
 vdinspect export-disk   <image> <disk> <ziel.img>
+vdinspect diff    <imageA> <vol> <imageB> <vol> [--thorough] [--preset auto|linux|windows|none]
+                  [--ignore <muster>]... [--json <datei>] [--csv <datei>] [--report <datei.pdf|.html>]
 
 Optionen: --lang xx · --ask-password | --password-stdin | --keyfile <datei>
 ```
@@ -114,7 +133,7 @@ Aufbau: `src/Core` (DiscUtils-Anbindung, Entpacken, LUKS, Vorschau-Logik, Übers
 Linux-Pakete, Icon-Generator). Übersetzungen: `src/Core/Localization/Strings.cs` (eine Zeile pro Text, eine Spalte pro Sprache).
 
 Test-Modus (beide Oberflächen): `--screenshot out.png <image> [--nav /pfad] [--select name] [--search muster] [--about]
-[--unlock-dialog] [--lang xx] [--theme light|dark] [--switch-theme light|dark]`; unter Linux mit `xvfb-run`.
+[--unlock-dialog] [--compare imageB [--thorough]] [--lang xx] [--theme light|dark] [--switch-theme light|dark]`; unter Linux mit `xvfb-run`.
 `VDI_TEST_PASSWORD` (Umgebungsvariable, nur im Screenshot-Modus) entsperrt das erste verschlüsselte Volume.
 
 ## Lizenz & Haftungsausschluss

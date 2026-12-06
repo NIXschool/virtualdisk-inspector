@@ -44,6 +44,12 @@
                             <TextBlock x:Name="ExtractButtonText" Text="{l:T tb.extract}" Margin="8,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
+                    <Button x:Name="CompareButton" Style="{StaticResource ToolButton}" Click="Compare_Click" ToolTip="{l:T tb.compare.tip}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Glyph}" Text="&#xE8F1;" Foreground="{DynamicResource AccentBrush}" />
+                            <TextBlock Text="{l:T tb.compare}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
@@ -119,46 +125,8 @@
                           MouseDoubleClick="List_MouseDoubleClick" KeyDown="List_KeyDown"
                           SelectionChanged="List_SelectionChanged"
                           PreviewMouseLeftButtonDown="List_PreviewMouseLeftButtonDown" PreviewMouseMove="List_PreviewMouseMove"
-                          GridViewColumnHeader.Click="ListHeader_Click">
-                    <ListView.ItemContainerStyle>
-                        <!-- Own template: the Fluent ListViewItem template has no GridViewRowPresenter (columns). -->
-                        <Style TargetType="ListViewItem">
-                            <Setter Property="ToolTip" Value="{Binding ToolTip}" />
-                            <Setter Property="Padding" Value="0,3" />
-                            <Setter Property="MinHeight" Value="28" />
-                            <Setter Property="Background" Value="Transparent" />
-                            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-                            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="ListViewItem">
-                                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="4" Margin="4,1" Padding="{TemplateBinding Padding}">
-                                            <Grid>
-                                                <Rectangle x:Name="Marker" Width="3" HorizontalAlignment="Left" RadiusX="1.5" RadiusY="1.5" Margin="0,4" Fill="{DynamicResource AccentBrush}" Visibility="Collapsed" />
-                                                <GridViewRowPresenter VerticalAlignment="Center" Columns="{TemplateBinding GridView.ColumnCollection}" Content="{TemplateBinding Content}" />
-                                            </Grid>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}" />
-                                            </Trigger>
-                                            <Trigger Property="IsSelected" Value="True">
-                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SelectedBrush}" />
-                                                <Setter TargetName="Marker" Property="Visibility" Value="Visible" />
-                                            </Trigger>
-                                            <MultiTrigger>
-                                                <MultiTrigger.Conditions>
-                                                    <Condition Property="IsSelected" Value="True" />
-                                                    <Condition Property="Selector.IsSelectionActive" Value="False" />
-                                                </MultiTrigger.Conditions>
-                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SelectedInactiveBrush}" />
-                                            </MultiTrigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </ListView.ItemContainerStyle>
+                          GridViewColumnHeader.Click="ListHeader_Click"
+                          ItemContainerStyle="{StaticResource GridRowStyle}">
                     <ListView.ContextMenu>
                         <ContextMenu x:Name="ListMenu" Opened="ListMenu_Opened">
                             <MenuItem x:Name="MenuOpen" Header="{l:T menu.open}" Click="MenuOpen_Click" FontWeight="SemiBold" />

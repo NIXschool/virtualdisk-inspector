@@ -29,6 +29,9 @@ public static class Icons
     public static readonly Geometry Forward = G("M4 11h12.2l-5.6-5.6L12 4l8 8-8 8-1.4-1.4 5.6-5.6H4z");
     public static readonly Geometry Up = G("M11 20V7.8l-5.6 5.6L4 12l8-8 8 8-1.4 1.4L13 7.8V20z");
     public static readonly Geometry Extract = G("M11 3h2v10.2l3.6-3.6L18 11l-6 6-6-6 1.4-1.4 3.6 3.6z M4 19h16v2H4z");
+    public static readonly Geometry Compare = G("F0 M3 4h7.5v16H3z M4.8 5.8v12.4h3.9V5.8z M13.5 4H21v16h-7.5z M15.3 5.8v12.4h3.9V5.8z M5.6 8h2.3v1.4H5.6z M5.6 11h2.3v1.4H5.6z M16.1 8h2.3v1.4h-2.3z M16.1 11h2.3v1.4h-2.3z M16.1 14h2.3v1.4h-2.3z");
+    public static readonly Geometry Swap = G("M7 4 3 8l4 4V9h11V7H7z M17 12v3H6v2h11v3l4-4z");
+    public static readonly Geometry Export = G("M5 20h14v-2H5z M11 4h2v8.2l3.6-3.6L18 10l-6 6-6-6 1.4-1.4 3.6 3.6z");
     public static readonly Geometry Search = G("F0 M10.5 3a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15z M10.5 5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11z M15.9 17.3l1.4-1.4 4.2 4.2-1.4 1.4z");
     public static readonly Geometry Info = G("F0 M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z M12 3.8a8.2 8.2 0 1 0 0 16.4a8.2 8.2 0 1 0 0-16.4z M11.1 10h1.8v7h-1.8z M11.1 6.6h1.8v1.8h-1.8z");
     public static readonly Geometry More = G("M5 10.5a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z M12 10.5a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z M19 10.5a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z");

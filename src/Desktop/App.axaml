@@ -53,6 +53,11 @@
                     <SolidColorBrush x:Key="WarnTextBrush" Color="#5F4B1E" />
                     <SolidColorBrush x:Key="WarnIconBrush" Color="#B7791F" />
                     <SolidColorBrush x:Key="GreenBrush" Color="#2E7D32" />
+                    <SolidColorBrush x:Key="ErrorTextBrush" Color="#C62828" />
+                    <SolidColorBrush x:Key="SelectedBrush" Color="#DDE9F8" />
+                    <SolidColorBrush x:Key="DiffAddBackBrush" Color="#E6F4EA" />
+                    <SolidColorBrush x:Key="DiffDelBackBrush" Color="#FCE8E8" />
+                    <SolidColorBrush x:Key="DiffGapBackBrush" Color="#F1F3F6" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
                     <SolidColorBrush x:Key="ContentBrush" Color="#1E1F22" />
@@ -71,6 +76,11 @@
                     <SolidColorBrush x:Key="WarnTextBrush" Color="#E8D3A2" />
                     <SolidColorBrush x:Key="WarnIconBrush" Color="#E0A946" />
                     <SolidColorBrush x:Key="GreenBrush" Color="#66BB6A" />
+                    <SolidColorBrush x:Key="ErrorTextBrush" Color="#FF7B7B" />
+                    <SolidColorBrush x:Key="SelectedBrush" Color="#2B3A4F" />
+                    <SolidColorBrush x:Key="DiffAddBackBrush" Color="#1F3A27" />
+                    <SolidColorBrush x:Key="DiffDelBackBrush" Color="#4A2323" />
+                    <SolidColorBrush x:Key="DiffGapBackBrush" Color="#2A2D33" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>

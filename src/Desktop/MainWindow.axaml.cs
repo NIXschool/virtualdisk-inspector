@@ -1275,6 +1275,11 @@ public partial class MainWindow : Window
 
     // ───────────────────────────── Extraction ─────────────────────────────
 
+    private void Compare_Click(object? sender, RoutedEventArgs e)
+    {
+        new CompareWindow(_sessions, CurrentVolume).Show(this);
+    }
+
     private void Extract_Click(object? sender, RoutedEventArgs e)
     {
         if (_current == null || IsBusy)
@@ -1719,6 +1724,20 @@ public partial class MainWindow : Window
                 var children = await Task.Run(() => encrypted.Session.Unlock(encrypted, System.Text.Encoding.UTF8.GetBytes(pw)));
                 ApplyUnlocked(encrypted, children);
                 await Task.Delay(800);
+            }
+
+            // Test: compare with a second image (--compare imageB [--thorough] [--select /path])
+            if (Program.Arg("--compare") is { } imageB)
+            {
+                var first = _sessions[0].Volumes.First(v => v.IsBrowsable);
+                await OpenImagesAsync([imageB]);
+                var cmp = new CompareWindow(_sessions, first);
+                cmp.Show(this);
+                await cmp.RunTestAsync(Program.Args.Contains("--thorough"), select);
+                await Task.Delay(1500);
+                Save(cmp, output);
+                cmp.Close();
+                return;
             }
 
             if (_current != null && nav != null)

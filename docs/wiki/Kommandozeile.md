@@ -13,6 +13,8 @@ vdinspect find    <image> <vol> <muster> [pfad]
 vdinspect extract <image> <vol> <pfad>... -o <ziel> [--full-path] [--skip|--rename]
 vdinspect export-volume <image> <vol> <ziel.img>
 vdinspect export-disk   <image> <disk> <ziel.img>
+vdinspect diff    <imageA> <vol> <imageB> <vol> [--thorough] [--preset auto|linux|windows|none]
+                  [--ignore <muster>]... [--json <datei>] [--csv <datei>] [--report <datei.pdf|.html>]
 ```
 
 Optionen: `--lang en|de|fr|es|it|el` · verschlüsselte Volumes: `--ask-password`, `--password-stdin`, `--keyfile <datei>`
@@ -45,7 +47,10 @@ vdinspect export-volume disk.vhdx 2 partition2.img
 
 # Ganze Disk (z. B. QCOW2 oder VMDK) in ein Rohabbild umwandeln
 vdinspect export-disk vm.qcow2 1 vm.raw
+
+# Zwei Stände eines Servers vergleichen (gründlich, mit PDF-Bericht) – siehe Volumes vergleichen
+vdinspect diff vorher.vmdk 1 nachher.qcow2 1 --thorough --report bericht.pdf
 ```
 
-Rückgabewerte: `0` Erfolg, `1` Aufruf, `2` Entpacken mit Fehlern beendet, `3` Fehler, `4` falscher Schlüssel,
+Rückgabewerte: `0` Erfolg, `1` Aufruf, `2` Entpacken oder Vergleich mit Fehlern beendet (nicht lesbare Einträge), `3` Fehler, `4` falscher Schlüssel,
 `5` durch die Brute-Force-Bremse gesperrt.

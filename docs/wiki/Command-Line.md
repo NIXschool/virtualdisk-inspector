@@ -13,6 +13,8 @@ vdinspect find    <image> <vol> <pattern> [path]
 vdinspect extract <image> <vol> <path>... -o <target> [--full-path] [--skip|--rename]
 vdinspect export-volume <image> <vol> <target.img>
 vdinspect export-disk   <image> <disk> <target.img>
+vdinspect diff    <imageA> <vol> <imageB> <vol> [--thorough] [--preset auto|linux|windows|none]
+                  [--ignore <pattern>]... [--json <file>] [--csv <file>] [--report <file.pdf|.html>]
 ```
 
 Options: `--lang en|de|fr|es|it|el` · encrypted volumes: `--ask-password`, `--password-stdin`, `--keyfile <file>`
@@ -45,7 +47,10 @@ vdinspect export-volume disk.vhdx 2 partition2.img
 
 # Convert a whole disk (e.g. QCOW2 or VMDK) into a raw image
 vdinspect export-disk vm.qcow2 1 vm.raw
+
+# Compare two states of a server (thorough, with PDF report) – see Comparing volumes
+vdinspect diff before.vmdk 1 after.qcow2 1 --thorough --report report.pdf
 ```
 
-Exit codes: `0` success, `1` usage, `2` extraction finished with errors, `3` error, `4` wrong key, `5` locked by the
+Exit codes: `0` success, `1` usage, `2` extraction or comparison finished with errors (unreadable entries), `3` error, `4` wrong key, `5` locked by the
 brute-force brake.

@@ -1293,6 +1293,12 @@ public partial class MainWindow : Window
 
     // ───────────────────────────── Extraction ─────────────────────────────
 
+    private void Compare_Click(object sender, RoutedEventArgs e)
+    {
+        var win = new CompareWindow(_sessions, CurrentVolume) { Owner = this };
+        win.Show();
+    }
+
     private void Extract_Click(object sender, RoutedEventArgs e)
     {
         if (_current == null || IsBusy)
@@ -1818,6 +1824,22 @@ public partial class MainWindow : Window
             var children = await Task.Run(() => encrypted.Session.Unlock(encrypted, System.Text.Encoding.UTF8.GetBytes(pw)));
             ApplyUnlocked(encrypted, children);
             await Task.Delay(800);
+        }
+
+        // Test: compare with a second image (--compare imageB [--thorough] [--select /path])
+        var cmdArgs = Environment.GetCommandLineArgs();
+        var cmp = Array.IndexOf(cmdArgs, "--compare");
+        if (cmp >= 0 && cmp + 1 < cmdArgs.Length)
+        {
+            var first = _sessions[0].Volumes.First(v => v.IsBrowsable);
+            await OpenImagesAsync([cmdArgs[cmp + 1]]);
+            var win = new CompareWindow(_sessions, first) { Owner = this, WindowStartupLocation = WindowStartupLocation.Manual, Left = -30000, Top = 0, ShowActivated = false };
+            win.Show();
+            await win.RunTestAsync(cmdArgs.Contains("--thorough"), select);
+            await Task.Delay(1200);
+            SaveElement((FrameworkElement)win.Content, win, output);
+            win.Close();
+            return;
         }
 
         if (_current != null && nav != null)

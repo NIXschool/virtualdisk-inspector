@@ -6,7 +6,7 @@
 
 Read-only explorer for virtual disk images on **Windows and Linux**: open an image, browse its file systems,
 preview files and extract single files or whole directory trees – without starting a VM. Encrypted LUKS and
-BitLocker volumes can be unlocked. The image is never modified.
+BitLocker volumes can be unlocked, and two disks can be compared (added, removed, changed files, PDF report). The image is never modified.
 
 An idea by David Moes & Gerard Grommek · [NIXschool.com](https://nixschool.com) · info@nixschool.com
 
@@ -43,6 +43,7 @@ Not supported: QCOW2 with legacy AES encryption or external data file, BitLocker
 - Preview: images, text/config/code with syntax highlighting, `.gz` text (rotated logs, man pages), hex view for binaries.
 - Extract selection, folder or whole volume: optional full source path, overwrite/skip/rename, progress and cancel, report of renamed/skipped entries.
 - Recursive search with wildcards, raw export of a volume as `.img`.
+- **Compare** two volumes (quick or SHA-256) with line diff and PDF/HTML/CSV/JSON report – see below.
 - Mouse back/forward buttons (and Alt+←/→) navigate the history; back goes one folder up when there is no history.
 - Double-click opens a temporary copy with the associated program.
 - Drag & drop into Explorer or a Linux file manager (up to 500 MB / 5,000 files; larger selections via *Extract*), and drop images onto the window to open them.
@@ -87,6 +88,21 @@ Verified byte for byte against the BitLocker test images of the cryptsetup proje
 To Go, 4K sectors and Unicode passwords) and against VHDX disks encrypted by Windows 11 (XTS-128/256, CBC-128, full
 and used-space-only encryption; file contents and `cryptsetup` output identical). Not supported: TPM-only protection (use the recovery key) and Windows Vista volumes.
 
+## Comparing volumes
+
+**Compare** in the toolbar opens its own window: choose volume A (before) and B (after) – from the same or different
+images, also encrypted ones – and see which files were **added**, **removed**, **modified** or only changed their
+**metadata** (permissions, owner, time). Two methods, selectable with a note on the duration:
+
+- **Quick** – size, modification time, permissions, owner; usually seconds.
+- **Thorough** – SHA-256 of every file on both sides; detects every content change (roughly 1–3 min per 10 GB),
+  with progress and remaining time.
+
+System noise (`/proc`, `/tmp`, `/var/cache` … or `pagefile.sys`, `Temp`, `Prefetch` …) is excluded by default; own
+patterns can be added. Text files show a line diff; symbolic links are compared by target. The result can be exported as
+**PDF report**, self-contained **HTML report**, **CSV** or **JSON**. Command line:
+`vdinspect diff <imageA> <vol> <imageB> <vol> [--thorough] [--report report.pdf]`.
+
 ## Command line (`vdinspect`)
 
 ```
@@ -97,6 +113,8 @@ vdinspect find    <image> <vol> <pattern> [path]
 vdinspect extract <image> <vol> <path>... -o <target> [--full-path] [--skip|--rename]
 vdinspect export-volume <image> <vol> <target.img>
 vdinspect export-disk   <image> <disk> <target.img>
+vdinspect diff    <imageA> <vol> <imageB> <vol> [--thorough] [--preset auto|linux|windows|none]
+                  [--ignore <pattern>]... [--json <file>] [--csv <file>] [--report <file.pdf|.html>]
 
 options: --lang xx · --ask-password | --password-stdin | --keyfile <file>
 ```
@@ -112,7 +130,7 @@ Structure: `src/Core` (DiscUtils wrapper, extraction, LUKS, preview logic, local
 Linux packaging, icon generator). Translations: `src/Core/Localization/Strings.cs` (one row per text, one column per language).
 
 Test hook (both GUIs): `--screenshot out.png <image> [--nav /path] [--select name] [--search pattern] [--about]
-[--unlock-dialog] [--lang xx] [--theme light|dark] [--switch-theme light|dark]`; on Linux with `xvfb-run`.
+[--unlock-dialog] [--compare imageB [--thorough]] [--lang xx] [--theme light|dark] [--switch-theme light|dark]`; on Linux with `xvfb-run`.
 `VDI_TEST_PASSWORD` (environment, screenshot mode only) unlocks the first encrypted volume.
 
 ## License & disclaimer

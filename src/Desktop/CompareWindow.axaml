@@ -1,0 +1,221 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:VirtualDiskInspector.Desktop"
+        x:Class="VirtualDiskInspector.Desktop.CompareWindow"
+        Title="{l:T cmp.title}" Width="1280" Height="860" MinWidth="900" MinHeight="560"
+        Icon="/Assets/logo.png" WindowStartupLocation="CenterOwner" FontSize="13"
+        Background="{DynamicResource ContentBrush}" Foreground="{DynamicResource TextBrush}">
+    <Window.Styles>
+        <Style Selector="TextBlock.added">
+            <Setter Property="Foreground" Value="{DynamicResource GreenBrush}" />
+        </Style>
+        <Style Selector="TextBlock.removed">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" />
+        </Style>
+        <Style Selector="TextBlock.modified">
+            <Setter Property="Foreground" Value="{DynamicResource WarnIconBrush}" />
+        </Style>
+        <Style Selector="TextBlock.metadata">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="Border.lineAdded">
+            <Setter Property="Background" Value="{DynamicResource DiffAddBackBrush}" />
+        </Style>
+        <Style Selector="Border.lineRemoved">
+            <Setter Property="Background" Value="{DynamicResource DiffDelBackBrush}" />
+        </Style>
+        <Style Selector="Border.lineGap">
+            <Setter Property="Background" Value="{DynamicResource DiffGapBackBrush}" />
+        </Style>
+        <!-- Filter chips -->
+        <Style Selector="ToggleButton.chip">
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+        </Style>
+        <Style Selector="ToggleButton.chip:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SelectedBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        </Style>
+        <Style Selector="ToggleButton.chip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="TextBlock.label">
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+            <Setter Property="Margin" Value="0,2,12,2" />
+        </Style>
+        <Style Selector="TextBlock.value">
+            <Setter Property="Margin" Value="0,2,12,2" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.hint">
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto,Auto,*">
+        <!-- Setup -->
+        <Border Grid.Row="0" Background="{DynamicResource PaneBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
+            <Expander x:Name="SetupExpander" IsExpanded="True" Margin="14,8,14,10" HorizontalAlignment="Stretch">
+                <Expander.Header>
+                    <TextBlock Text="{l:T cmp.title}" FontWeight="SemiBold" />
+                </Expander.Header>
+                <StackPanel Spacing="0">
+                    <Grid ColumnDefinitions="*,Auto,*">
+                        <StackPanel Grid.Column="0" Spacing="4">
+                            <TextBlock Text="{l:T cmp.sideA}" FontWeight="SemiBold" />
+                            <ComboBox x:Name="VolumeA" HorizontalAlignment="Stretch" SelectionChanged="Volume_SelectionChanged">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Display}" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="icon" Margin="10,22,10,0" VerticalAlignment="Top" Click="Swap_Click" ToolTip.Tip="{l:T cmp.swap}">
+                            <PathIcon Classes="tb" Data="{x:Static l:Icons.Swap}" />
+                        </Button>
+                        <StackPanel Grid.Column="2" Spacing="4">
+                            <TextBlock Text="{l:T cmp.sideB}" FontWeight="SemiBold" />
+                            <ComboBox x:Name="VolumeB" HorizontalAlignment="Stretch" SelectionChanged="Volume_SelectionChanged">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Display}" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                    </Grid>
+                    <Button HorizontalAlignment="Left" Margin="0,8,0,0" Padding="12,4" Click="AddImage_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Width="14" Height="14" Data="{x:Static l:Icons.Open}" Foreground="{DynamicResource AccentBrush}" />
+                            <TextBlock Text="{l:T cmp.addImage}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Grid ColumnDefinitions="*,24,*" Margin="0,14,0,0">
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="{l:T cmp.mode}" FontWeight="SemiBold" Margin="0,0,0,6" />
+                            <RadioButton x:Name="QuickRadio" GroupName="mode" IsChecked="True" Content="{l:T diff.quick}" />
+                            <TextBlock Classes="hint" Text="{l:T cmp.quickHint}" Margin="28,0,0,8" />
+                            <RadioButton x:Name="ThoroughRadio" GroupName="mode" Content="{l:T diff.thorough}" />
+                            <TextBlock Classes="hint" Text="{l:T cmp.thoroughHint}" Margin="28,0,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <CheckBox x:Name="IgnoreSystemBox" IsChecked="True" Margin="0,24,0,8" />
+                            <TextBlock Classes="hint" Text="{l:T cmp.ignoreExtra}" Margin="0,0,0,4" />
+                            <TextBox x:Name="IgnoreBox" AcceptsReturn="True" Height="64" FontFamily="{StaticResource MonoFont}" FontSize="12" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Expander>
+        </Border>
+
+        <!-- Action / progress -->
+        <DockPanel Grid.Row="1" Margin="14,10,14,8">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" Spacing="8">
+                <Button x:Name="StartButton" Content="{l:T cmp.start}" Padding="22,6" Click="Start_Click" IsDefault="True" />
+                <Button x:Name="CancelButton" Content="{l:T app.cancel}" Padding="18,6" Click="Cancel_Click" IsVisible="False" />
+            </StackPanel>
+            <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                <TextBlock x:Name="StatusText" TextWrapping="Wrap" />
+                <ProgressBar x:Name="Progress" Height="4" MinHeight="4" Margin="0,6,0,0" IsVisible="False" Maximum="1000" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Results -->
+        <Grid Grid.Row="2" x:Name="ResultPanel" IsVisible="False" RowDefinitions="Auto,*">
+            <DockPanel Margin="14,0,14,8">
+                <Button DockPanel.Dock="Right" Padding="12,4">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Width="14" Height="14" Data="{x:Static l:Icons.Export}" />
+                        <TextBlock Text="{l:T cmp.export}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem Header="{l:T cmp.exportPdf}" Click="ExportPdf_Click" />
+                            <MenuItem Header="{l:T cmp.exportHtml}" Click="ExportHtml_Click" />
+                            <MenuItem Header="{l:T cmp.exportCsv}" Click="ExportCsv_Click" />
+                            <MenuItem Header="{l:T cmp.exportJson}" Click="ExportJson_Click" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+                <TextBox x:Name="FilterBox" DockPanel.Dock="Right" Width="240" Margin="0,0,10,0" PlaceholderText="{l:T cmp.filter}"
+                         VerticalContentAlignment="Center" TextChanged="Filter_TextChanged" />
+                <StackPanel Orientation="Horizontal">
+                    <ToggleButton x:Name="ShowAdded" Classes="chip" IsChecked="True" Click="Filter_Click" />
+                    <ToggleButton x:Name="ShowRemoved" Classes="chip" IsChecked="True" Click="Filter_Click" />
+                    <ToggleButton x:Name="ShowModified" Classes="chip" IsChecked="True" Click="Filter_Click" />
+                    <ToggleButton x:Name="ShowMetadata" Classes="chip" IsChecked="True" Click="Filter_Click" />
+                </StackPanel>
+            </DockPanel>
+
+            <Grid Grid.Row="1" ColumnDefinitions="*,5,430">
+                <DataGrid x:Name="ResultList" Grid.Column="0" SelectionMode="Single" IsReadOnly="True" CanUserResizeColumns="True"
+                          CanUserSortColumns="True" GridLinesVisibility="None" HeadersVisibility="Column" RowHeight="28"
+                          Background="{DynamicResource ContentBrush}" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource LineBrush}"
+                          SelectionChanged="ResultList_SelectionChanged">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="{l:T diff.cStatus}" Width="132" SortMemberPath="StatusText">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding StatusText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0"
+                                               Classes.added="{Binding IsAdded}" Classes.removed="{Binding IsRemoved}"
+                                               Classes.modified="{Binding IsModified}" Classes.metadata="{Binding IsMetadata}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="{l:T diff.cPath}" Width="315" SortMemberPath="PathText">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding PathText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ToolTip}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="{l:T diff.cType}" Binding="{Binding TypeText}" Width="80" />
+                        <DataGridTextColumn Header="{l:T diff.cChanged}" Binding="{Binding ChangeText}" Width="160" />
+                        <DataGridTextColumn Header="{l:T diff.cSize}" Binding="{Binding SizeText}" Width="120" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                <GridSplitter Grid.Column="1" Background="{DynamicResource LineBrush}" ResizeDirection="Columns" />
+                <DockPanel Grid.Column="2" Background="{DynamicResource PaneBrush}">
+                    <StackPanel DockPanel.Dock="Top" Margin="14,12,14,8">
+                        <TextBlock x:Name="DetailTitle" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Text="{l:T cmp.selectItem}" />
+                        <TextBlock x:Name="DetailStatus" Margin="0,2,0,8" TextWrapping="Wrap" />
+                        <Grid x:Name="DetailGrid" ColumnDefinitions="Auto,*,*" />
+                        <TextBlock x:Name="LineInfo" Margin="0,8,0,0" Classes="hint" />
+                    </StackPanel>
+                    <ListBox x:Name="LineList" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource LineBrush}"
+                             Background="{DynamicResource EditorBrush}" FontFamily="{StaticResource MonoFont}" FontSize="12"
+                             ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem">
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="MinHeight" Value="0" />
+                            </Style>
+                        </ListBox.Styles>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="4,1" Classes.lineAdded="{Binding IsAdded}" Classes.lineRemoved="{Binding IsRemoved}" Classes.lineGap="{Binding IsGap}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding NumberA}" Width="38" TextAlignment="Right" Foreground="{DynamicResource LineNumberBrush}" />
+                                        <TextBlock Text="{Binding NumberB}" Width="38" TextAlignment="Right" Foreground="{DynamicResource LineNumberBrush}" />
+                                        <TextBlock Text="{Binding Sign}" Width="20" TextAlignment="Center" />
+                                        <TextBlock Text="{Binding Text}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

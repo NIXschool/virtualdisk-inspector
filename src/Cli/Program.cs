@@ -27,6 +27,7 @@ var thorough = TakeFlag(ref args, "--thorough");
 var preset = TakeOption(ref args, "--preset") ?? "auto";
 var jsonOut = TakeOption(ref args, "--json");
 var csvOut = TakeOption(ref args, "--csv");
+var reportOut = TakeOption(ref args, "--report");
 var ignores = new List<string>();
 while (TakeOption(ref args, "--ignore") is { } ig)
 {
@@ -238,6 +239,23 @@ try
                 }
 
                 Console.Error.WriteLine(Loc.T("diff.written", csvOut));
+            }
+
+            if (reportOut != null)
+            {
+                using (var f = File.Create(reportOut))
+                {
+                    if (reportOut.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+                    {
+                        DiffReport.WritePdf(result, f);
+                    }
+                    else
+                    {
+                        DiffReport.WriteHtml(result, f);
+                    }
+                }
+
+                Console.Error.WriteLine(Loc.T("diff.written", reportOut));
             }
 
             return result.Errors.Count > 0 ? 2 : 0;

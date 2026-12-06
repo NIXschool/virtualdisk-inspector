@@ -6,7 +6,8 @@
 
 Virtuelle Festplatten (VMDK, OVA, OVF, VHD/VHDX, VDI, QCOW2, Raw, ISO …) unter **Windows und Linux** öffnen, Partitionen, LVM
 und Dateisysteme durchsuchen, Dateien ansehen und einzelne Dateien oder ganze Ordner entpacken – **ohne eine VM zu
-starten**. Verschlüsselte **LUKS**-Volumes lassen sich entsperren. Images werden nur gelesen und nie verändert.
+starten**. Verschlüsselte **LUKS**- und **BitLocker**-Volumes lassen sich entsperren, und zwei Disks lassen sich **vergleichen**
+(hinzugefügte, entfernte, veränderte Dateien, PDF-Bericht). Images werden nur gelesen und nie verändert.
 
 ![Hauptfenster](images/windows-light.png)
 
@@ -14,7 +15,8 @@ starten**. Verschlüsselte **LUKS**-Volumes lassen sich entsperren. Images werde
 
 - [Installation](Installation-de) – Windows-Installer/portabel, Linux .deb/AppImage/tar.gz
 - [Bedienung](Bedienung) – Öffnen, Durchsuchen, Vorschau, Suche, Entpacken, Darstellung, Sprachen
-- [Verschlüsselte Volumes](Verschluesselte-Volumes) – LUKS1/LUKS2, Schlüsseldateien, Brute-Force-Bremse
+- [Verschlüsselte Volumes](Verschluesselte-Volumes) – LUKS1/LUKS2, BitLocker, Schlüsseldateien, Brute-Force-Bremse
+- [Volumes vergleichen](Vergleichen) – Unterschiede zwischen zwei Disks, schnell oder per SHA-256, Bericht als PDF/HTML/CSV/JSON
 - [Kommandozeile](Kommandozeile) – `vdinspect` mit Beispielen
 - [FAQ & Problemlösung](FAQ-de)
 
@@ -25,7 +27,8 @@ starten**. Verschlüsselte **LUKS**-Volumes lassen sich entsperren. Images werde
 | Container | VMDK (auch streamOptimized aus OVF-Exporten), OVA, OVF, VHD, VHDX, VDI, QCOW2, Raw, ISO, DMG, XVA |
 | Volumes | MBR, GPT, LVM2 |
 | Dateisysteme | ext2/3/4, XFS, Btrfs, NTFS, FAT, HFS+, SquashFS, ISO 9660, UDF |
-| Verschlüsselung | LUKS1/LUKS2 (PBKDF2, Argon2; AES-XTS, AES-CBC-ESSIV) |
+| Verschlüsselung | LUKS1/LUKS2 (PBKDF2, Argon2; AES-XTS, AES-CBC-ESSIV), LUKS-verschlüsseltes QCOW2, BitLocker inkl. To Go (Passwort, Wiederherstellungsschlüssel, .BEK) |
+| Vergleich | zwei Volumes, schnell (Metadaten) oder gründlich (SHA-256), Zeilenvergleich für Textdateien, Export als PDF/HTML/CSV/JSON |
 | Plattformen | Windows 10/11 x64, Linux x64 – eigenständig, kein .NET nötig |
 | Sprachen | English, Deutsch, Français, Español, Italiano, Ελληνικά |
 | Lizenz | [MIT](https://github.com/NIXschool/virtualdisk-inspector/blob/main/LICENSE) |

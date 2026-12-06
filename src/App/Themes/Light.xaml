@@ -22,4 +22,7 @@
     <SolidColorBrush x:Key="WarnIconBrush" Color="#B7791F" />
     <SolidColorBrush x:Key="ErrorTextBrush" Color="#C62828" />
     <SolidColorBrush x:Key="GreenBrush" Color="#2E7D32" />
+    <SolidColorBrush x:Key="DiffAddBackBrush" Color="#E6F4EA" />
+    <SolidColorBrush x:Key="DiffDelBackBrush" Color="#FCE8E8" />
+    <SolidColorBrush x:Key="DiffGapBackBrush" Color="#F1F3F6" />
 </ResourceDictionary>

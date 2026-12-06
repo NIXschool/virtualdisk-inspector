@@ -10,6 +10,8 @@ public sealed record ThirdPartyComponent(string Name, string Version, string Lic
     {
         "BSD-3-Clause" => Licenses.Bsd3(Copyright),
         "OFL-1.1" => Licenses.Ofl(Copyright),
+        "Apache-2.0" => Copyright + "\n\n" + Licenses.Embedded("Apache-2.0"),
+        "Bitstream-Vera" => Licenses.Embedded("Bitstream-Vera"),
         _ => Licenses.Mit(Copyright),
     });
 
@@ -35,6 +37,12 @@ public static class Licenses
             "https://github.com/oleg-st/ZstdSharp", "tp.zstd"),
         new("lzo.net", "0.0.6", "MIT", "Copyright (c) 2017 Bianco Veigel",
             "https://github.com/zivillian/lzo.net", "tp.lzo"),
+        new("DiffPlex", "1.7.2", "Apache-2.0", "Copyright (c) Matthew Manela and contributors",
+            "https://github.com/mmanela/diffplex", "tp.diffplex"),
+        new("PDFsharp & MigraDoc", "6.2.4", "MIT", "Copyright (c) 2001-2025 empira Software GmbH, Troisdorf (Cologne Area), Germany",
+            "https://github.com/empira/PDFsharp", "tp.pdfsharp"),
+        new("DejaVu Sans (font)", "2.37", "Bitstream-Vera", "Copyright (c) 2003 by Bitstream, Inc.; DejaVu changes are in public domain",
+            "https://dejavu-fonts.github.io", "tp.dejavu"),
         new("LzfseSharp", "2.0.0", "BSD-3-Clause", "Copyright (c) 2015-2016, Apple Inc. All rights reserved. C# port by Erik White, 2026",
             "https://github.com/Erik-White/LzfseSharp", "tp.lzfse"),
     ];
@@ -66,6 +74,13 @@ public static class Licenses
         new(".NET Runtime", "10.0", "MIT", "Copyright (c) .NET Foundation and Contributors",
             "https://github.com/dotnet/runtime", "tp.dotnetLinux"),
     ];
+
+    /// <summary>License texts shipped as embedded resources (Assets/Licenses/*.txt).</summary>
+    public static string Embedded(string name)
+    {
+        using var s = typeof(Licenses).Assembly.GetManifestResourceStream($"Licenses.{name}.txt");
+        return s == null ? name : new StreamReader(s).ReadToEnd();
+    }
 
     public static string Mit(string copyright) => $"""
         MIT License
