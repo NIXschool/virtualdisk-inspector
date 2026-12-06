@@ -1698,6 +1698,7 @@ public partial class MainWindow : Window
         if (about)
         {
             var win = new AboutWindow();
+            win.ShowTab(Program.Arg("--tab"));
             _ = win.ShowDialog(this);
             await Task.Delay(1500);
             Save(win, output);

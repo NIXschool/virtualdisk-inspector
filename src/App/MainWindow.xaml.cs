@@ -1793,6 +1793,9 @@ public partial class MainWindow : Window
         if (about)
         {
             var win = new AboutWindow { Owner = this, WindowStartupLocation = WindowStartupLocation.Manual, Left = -30000, Top = 0, ShowActivated = false };
+            var tabArgs = Environment.GetCommandLineArgs();
+            var tabIndex = Array.IndexOf(tabArgs, "--tab");
+            win.ShowTab(tabIndex >= 0 && tabIndex + 1 < tabArgs.Length ? tabArgs[tabIndex + 1] : null);
             win.Show();
             await Task.Delay(1200);
             SaveElement((FrameworkElement)win.Content, win, output);

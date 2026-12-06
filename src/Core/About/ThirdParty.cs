@@ -24,6 +24,12 @@ public sealed record ThirdPartyComponent(string Name, string Version, string Lic
 
 public static class Licenses
 {
+    public const string ProjectUrl = "https://github.com/NIXschool/virtualdisk-inspector";
+
+    /// <summary>VirtualDisk Inspector itself – shown first in the About window.</summary>
+    public static readonly ThirdPartyComponent Self = new("VirtualDisk Inspector", AppInfo.Version, "MIT",
+        "Copyright (c) 2026 David Moes, Gerard Grommek / NIXschool.com", ProjectUrl, "about.thisApp");
+
     public static readonly ThirdPartyComponent[] Shared =
     [
         new("Konscious.Security.Cryptography (Argon2, Blake2)", "1.3.1", "MIT", "Copyright (c) 2024 Keef Aragon",
