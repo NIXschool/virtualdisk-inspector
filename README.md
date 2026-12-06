@@ -28,12 +28,12 @@ All builds are self-contained – no .NET installation required. Linux needs X11
 
 | Layer | Formats |
 |---|---|
-| Containers | VMDK (monolithic, split, **streamOptimized**/OVF exports), OVA (opened directly), OVF (all referenced disks), VHD, VHDX, VDI, raw (.img/.dd/.bin), ISO, DMG, XVA |
+| Containers | VMDK (monolithic, split, **streamOptimized**/OVF exports), OVA (opened directly), OVF (all referenced disks), VHD, VHDX, VDI, **QCOW2** (v2/v3, compressed, backing files), raw (.img/.dd/.bin), ISO, DMG, XVA |
 | Volumes | MBR, GPT, **LVM2** (also spanning several disks), whole-disk file systems |
 | File systems | ext2/3/4, XFS, Btrfs, NTFS, FAT, HFS+, SquashFS, ISO 9660, UDF |
 | Encryption | **LUKS1/LUKS2** (unlock with passphrase or key file); BitLocker detected only |
 
-Not supported: QCOW2 (convert with `qemu-img convert -O vmdk`).
+Not supported: encrypted QCOW2 (decrypt with `qemu-img convert` first), QCOW2 with external data file.
 
 ## Features
 
@@ -83,6 +83,7 @@ vdinspect cat     <image> <vol> <path>
 vdinspect find    <image> <vol> <pattern> [path]
 vdinspect extract <image> <vol> <path>... -o <target> [--full-path] [--skip|--rename]
 vdinspect export-volume <image> <vol> <target.img>
+vdinspect export-disk   <image> <disk> <target.img>
 
 options: --lang xx · --ask-password | --password-stdin | --keyfile <file>
 ```

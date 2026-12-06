@@ -3,6 +3,7 @@ using System.Xml.Linq;
 using DiscUtils;
 using DiscUtils.Streams;
 using VirtualDiskInspector.Core.Crypto;
+using VirtualDiskInspector.Core.Formats;
 using VirtualDiskInspector.Core.Localization;
 
 namespace VirtualDiskInspector.Core;
@@ -17,7 +18,7 @@ public sealed record DiskInfo(string Label, string Format, long Capacity);
 public sealed class ImageSession : IDisposable
 {
     private static readonly string[] DiskExtensions =
-        [".vmdk", ".vhd", ".vhdx", ".avhdx", ".vdi", ".img", ".raw", ".dd", ".bin", ".iso", ".dmg", ".xva", ".qcow"];
+        [".vmdk", ".vhd", ".vhdx", ".avhdx", ".vdi", ".img", ".raw", ".dd", ".bin", ".iso", ".dmg", ".xva", ".qcow", ".qcow2"];
 
     private readonly List<IDisposable> _owned = [];
     private readonly List<VirtualDisk> _disks = [];
@@ -186,14 +187,36 @@ public sealed class ImageSession : IDisposable
         AddDisk(disk, Path.GetFileName(file));
     }
 
+    /// <summary>Format labels for disks that DiscUtils sees as raw (e.g. QCOW2, decoded by our own reader).</summary>
+    private readonly Dictionary<VirtualDisk, string> _formatLabels = [];
+
     /// <summary>Opens a disk from a stream, choosing the format by content signature first, then by name.</summary>
-    private static VirtualDisk OpenDiskStream(Stream s, string name)
+    private VirtualDisk OpenDiskStream(Stream s, string name)
     {
         var head = new byte[512];
         s.Position = 0;
         var n = s.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
         s.Position = 0;
         var sig = Encoding.ASCII.GetString(head, 0, Math.Min(n, 8));
+
+        if (Qcow2Stream.IsQcow2(head))
+        {
+            try
+            {
+                var qcow = Qcow2Stream.Open(s, ownsFile: false, File.Exists(name) ? name : null);
+                var disk = new DiscUtils.Raw.Disk(SparseStream.FromStream(qcow, Ownership.Dispose), Ownership.Dispose);
+                _formatLabels[disk] = qcow.Description;
+                return disk;
+            }
+            catch (NotSupportedException ex)
+            {
+                throw new NotSupportedException(Loc.T("err.qcowUnsupported", Path.GetFileName(name), ex.Message), ex);
+            }
+            catch (FileNotFoundException ex)
+            {
+                throw new FileNotFoundException(Loc.T("err.qcowBacking", Path.GetFileName(name), ex.FileName), ex.FileName, ex);
+            }
+        }
 
         if (sig.StartsWith("KDMV", StringComparison.Ordinal) || sig.StartsWith("# Disk", StringComparison.Ordinal))
         {
@@ -228,10 +251,6 @@ public sealed class ImageSession : IDisposable
             }
         }
 
-        if (sig.StartsWith("QFI", StringComparison.Ordinal))
-        {
-            throw new NotSupportedException(Loc.T("err.qcow", Path.GetFileName(name)));
-        }
 
         return new DiscUtils.Raw.Disk(s, Ownership.None);
     }
@@ -247,7 +266,7 @@ public sealed class ImageSession : IDisposable
         _disks.Add(disk);
         _owned.Add(disk);
         var type = disk.DiskTypeInfo;
-        var format = type == null ? "?" : $"{type.Name}";
+        var format = _formatLabels.TryGetValue(disk, out var custom) ? custom : type == null ? "?" : $"{type.Name}";
         Disks.Add(new DiskInfo(label, format, disk.Capacity));
     }
 
@@ -366,6 +385,15 @@ public sealed class ImageSession : IDisposable
             Volumes.InsertRange(index + 1, children);
             volume.MarkUnlocked(children);
             return children;
+        }
+    }
+
+    /// <summary>Opens the complete content of disk <paramref name="index"/> (e.g. to convert it into a raw image).</summary>
+    public Stream OpenDiskContent(int index)
+    {
+        lock (Sync)
+        {
+            return new LockedStream(_disks[index].Content, Sync, ownPosition: true);
         }
     }
 

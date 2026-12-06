@@ -12,6 +12,7 @@ vdinspect cat     <image> <vol> <path>
 vdinspect find    <image> <vol> <pattern> [path]
 vdinspect extract <image> <vol> <path>... -o <target> [--full-path] [--skip|--rename]
 vdinspect export-volume <image> <vol> <target.img>
+vdinspect export-disk   <image> <disk> <target.img>
 ```
 
 Options: `--lang en|de|fr|es|it|el` · encrypted volumes: `--ask-password`, `--password-stdin`, `--keyfile <file>`
@@ -41,6 +42,9 @@ vdinspect extract laptop.vdi 4 /home/user/Documents -o ./docs --ask-password
 
 # Save a partition as raw image
 vdinspect export-volume disk.vhdx 2 partition2.img
+
+# Convert a whole disk (e.g. QCOW2 or VMDK) into a raw image
+vdinspect export-disk vm.qcow2 1 vm.raw
 ```
 
 Exit codes: `0` success, `1` usage, `2` extraction finished with errors, `3` error, `4` wrong key, `5` locked by the

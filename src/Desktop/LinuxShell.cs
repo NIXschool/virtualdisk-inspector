@@ -6,13 +6,13 @@ namespace VirtualDiskInspector.Desktop;
 /// <summary>Desktop integration on Linux: temp folder, xdg-open, application menu entry with MIME types.</summary>
 internal static class LinuxShell
 {
-    public static readonly string[] ImageExtensions = [".vmdk", ".ova", ".ovf", ".vhd", ".vhdx", ".avhdx", ".vdi", ".img", ".iso", ".dmg", ".xva", ".raw"];
+    public static readonly string[] ImageExtensions = [".vmdk", ".ova", ".ovf", ".vhd", ".vhdx", ".avhdx", ".vdi", ".qcow2", ".qcow", ".img", ".iso", ".dmg", ".xva", ".raw"];
 
     private static readonly string[] MimeTypes =
     [
         "application/x-virtualbox-vmdk", "application/x-virtualbox-vdi", "application/x-virtualbox-vhd", "application/x-virtualbox-vhdx",
         "application/x-virtualbox-ova", "application/x-virtualbox-ovf", "application/x-raw-disk-image", "application/x-cd-image",
-        "application/x-apple-diskimage", "application/x-vmdk", "application/x-ovf",
+        "application/x-apple-diskimage", "application/x-vmdk", "application/x-ovf", "application/x-qemu-disk",
     ];
 
     public static string TempRoot { get; } = Path.Combine(Path.GetTempPath(), "VirtualDiskInspector", Environment.ProcessId.ToString());

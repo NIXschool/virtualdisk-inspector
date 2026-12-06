@@ -27,12 +27,12 @@ Alle Builds sind eigenständig – kein installiertes .NET nötig. Linux braucht
 
 | Ebene | Formate |
 |---|---|
-| Container | VMDK (monolithisch, gesplittet, **streamOptimized**/OVF-Exporte), OVA (direkt geöffnet), OVF (alle referenzierten Disks), VHD, VHDX, VDI, Raw (.img/.dd/.bin), ISO, DMG, XVA |
+| Container | VMDK (monolithisch, gesplittet, **streamOptimized**/OVF-Exporte), OVA (direkt geöffnet), OVF (alle referenzierten Disks), VHD, VHDX, VDI, **QCOW2** (v2/v3, komprimiert, Backing-Files), Raw (.img/.dd/.bin), ISO, DMG, XVA |
 | Volumes | MBR, GPT, **LVM2** (auch über mehrere Disks), Dateisysteme ohne Partitionstabelle |
 | Dateisysteme | ext2/3/4, XFS, Btrfs, NTFS, FAT, HFS+, SquashFS, ISO 9660, UDF |
 | Verschlüsselung | **LUKS1/LUKS2** (Entsperren per Passwort oder Schlüsseldatei); BitLocker wird nur erkannt |
 
-Nicht unterstützt: QCOW2 (vorher mit `qemu-img convert -O vmdk` umwandeln).
+Nicht unterstützt: verschlüsseltes QCOW2 (vorher mit `qemu-img convert` entschlüsseln), QCOW2 mit externer Datendatei.
 
 ## Funktionen
 
@@ -83,6 +83,7 @@ vdinspect cat     <image> <vol> <pfad>
 vdinspect find    <image> <vol> <muster> [pfad]
 vdinspect extract <image> <vol> <pfad>... -o <ziel> [--full-path] [--skip|--rename]
 vdinspect export-volume <image> <vol> <ziel.img>
+vdinspect export-disk   <image> <disk> <ziel.img>
 
 Optionen: --lang xx · --ask-password | --password-stdin | --keyfile <datei>
 ```

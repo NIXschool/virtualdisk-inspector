@@ -8,7 +8,7 @@ namespace VirtualDiskInspector.App;
 /// <summary>Windows shell helpers: temp folder, opening files/folders, "Open with" registration (per user, no admin).</summary>
 internal static class ShellIntegration
 {
-    public static readonly string[] ImageExtensions = [".vmdk", ".ova", ".ovf", ".vhd", ".vhdx", ".avhdx", ".vdi", ".img", ".iso", ".dmg", ".xva"];
+    public static readonly string[] ImageExtensions = [".vmdk", ".ova", ".ovf", ".vhd", ".vhdx", ".avhdx", ".vdi", ".qcow2", ".qcow", ".img", ".iso", ".dmg", ".xva"];
 
     private const string ProgId = "VirtualDiskInspector.Image";
 

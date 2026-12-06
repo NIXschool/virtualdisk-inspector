@@ -4,8 +4,12 @@ namespace VirtualDiskInspector.Core;
 /// Read-only stream wrapper that serialises every access on a shared lock.
 /// DiscUtils objects are not thread-safe, and all streams of one image share the same backing file.
 /// </summary>
-internal sealed class LockedStream(Stream inner, object sync) : Stream
+internal sealed class LockedStream(Stream inner, object sync, bool ownPosition = false) : Stream
 {
+    // With ownPosition the wrapper keeps its own read position, for inner streams that are shared
+    // with other readers (e.g. a disk's content stream, also used by the volume manager).
+    private long _position;
+
     public override bool CanRead => true;
 
     public override bool CanSeek => inner.CanSeek;
@@ -19,28 +23,54 @@ internal sealed class LockedStream(Stream inner, object sync) : Stream
 
     public override long Position
     {
-        get { lock (sync) return inner.Position; }
-        set { lock (sync) inner.Position = value; }
-    }
-
-    public override int Read(byte[] buffer, int offset, int count)
-    {
-        lock (sync)
+        get
         {
-            return inner.Read(buffer, offset, count);
+            if (ownPosition) return _position;
+            lock (sync) return inner.Position;
+        }
+
+        set
+        {
+            if (ownPosition)
+            {
+                _position = value;
+                return;
+            }
+
+            lock (sync) inner.Position = value;
         }
     }
+
+    public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
 
     public override int Read(Span<byte> buffer)
     {
         lock (sync)
         {
-            return inner.Read(buffer);
+            if (!ownPosition)
+            {
+                return inner.Read(buffer);
+            }
+
+            inner.Position = _position;
+            var n = inner.Read(buffer);
+            _position += n;
+            return n;
         }
     }
 
     public override long Seek(long offset, SeekOrigin origin)
     {
+        if (ownPosition)
+        {
+            return _position = origin switch
+            {
+                SeekOrigin.Begin => offset,
+                SeekOrigin.Current => _position + offset,
+                _ => Length + offset,
+            };
+        }
+
         lock (sync)
         {
             return inner.Seek(offset, origin);

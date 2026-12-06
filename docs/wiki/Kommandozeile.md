@@ -12,6 +12,7 @@ vdinspect cat     <image> <vol> <pfad>
 vdinspect find    <image> <vol> <muster> [pfad]
 vdinspect extract <image> <vol> <pfad>... -o <ziel> [--full-path] [--skip|--rename]
 vdinspect export-volume <image> <vol> <ziel.img>
+vdinspect export-disk   <image> <disk> <ziel.img>
 ```
 
 Optionen: `--lang en|de|fr|es|it|el` · verschlüsselte Volumes: `--ask-password`, `--password-stdin`, `--keyfile <datei>`
@@ -41,6 +42,9 @@ vdinspect extract laptop.vdi 4 /home/user/Documents -o ./docs --ask-password
 
 # Partition als Rohabbild speichern
 vdinspect export-volume disk.vhdx 2 partition2.img
+
+# Ganze Disk (z. B. QCOW2 oder VMDK) in ein Rohabbild umwandeln
+vdinspect export-disk vm.qcow2 1 vm.raw
 ```
 
 Rückgabewerte: `0` Erfolg, `1` Aufruf, `2` Entpacken mit Fehlern beendet, `3` Fehler, `4` falscher Schlüssel,

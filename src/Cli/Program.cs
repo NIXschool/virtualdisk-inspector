@@ -130,6 +130,20 @@ try
             return result.Errors.Count == 0 ? 0 : 2;
         }
 
+        case "export-disk":
+        {
+            if (args.Length < 4 || !int.TryParse(args[2], out var diskNo) || diskNo < 1 || diskNo > session.Disks.Count)
+            {
+                throw new ArgumentException(Loc.T("cli.badDisk", session.Disks.Count));
+            }
+
+            using var src = session.OpenDiskContent(diskNo - 1);
+            using var dst = File.Create(args[3]);
+            src.CopyTo(dst, 1 << 20);
+            Console.WriteLine(Loc.T("cli.written", PathUtil.FormatSize(dst.Length)));
+            return 0;
+        }
+
         case "export-volume":
         {
             var vol = GetVolume(session, args, 2);

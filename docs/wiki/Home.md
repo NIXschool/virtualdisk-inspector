@@ -4,7 +4,7 @@
 
 **English** · [Deutsch](Startseite)
 
-Open virtual disks (VMDK, OVA, OVF, VHD/VHDX, VDI, raw, ISO …) on **Windows and Linux**, browse partitions, LVM and
+Open virtual disks (VMDK, OVA, OVF, VHD/VHDX, VDI, QCOW2, raw, ISO …) on **Windows and Linux**, browse partitions, LVM and
 file systems, preview files and extract single files or whole folders – **without starting a VM**. Encrypted **LUKS**
 volumes can be unlocked. Images are opened read-only and never modified.
 
@@ -22,7 +22,7 @@ volumes can be unlocked. Images are opened read-only and never modified.
 
 | | |
 |---|---|
-| Containers | VMDK (incl. streamOptimized from OVF exports), OVA, OVF, VHD, VHDX, VDI, raw, ISO, DMG, XVA |
+| Containers | VMDK (incl. streamOptimized from OVF exports), OVA, OVF, VHD, VHDX, VDI, QCOW2, raw, ISO, DMG, XVA |
 | Volumes | MBR, GPT, LVM2 |
 | File systems | ext2/3/4, XFS, Btrfs, NTFS, FAT, HFS+, SquashFS, ISO 9660, UDF |
 | Encryption | LUKS1/LUKS2 (PBKDF2, Argon2; AES-XTS, AES-CBC-ESSIV) |

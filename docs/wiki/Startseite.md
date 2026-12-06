@@ -4,7 +4,7 @@
 
 [English](Home) · **Deutsch**
 
-Virtuelle Festplatten (VMDK, OVA, OVF, VHD/VHDX, VDI, Raw, ISO …) unter **Windows und Linux** öffnen, Partitionen, LVM
+Virtuelle Festplatten (VMDK, OVA, OVF, VHD/VHDX, VDI, QCOW2, Raw, ISO …) unter **Windows und Linux** öffnen, Partitionen, LVM
 und Dateisysteme durchsuchen, Dateien ansehen und einzelne Dateien oder ganze Ordner entpacken – **ohne eine VM zu
 starten**. Verschlüsselte **LUKS**-Volumes lassen sich entsperren. Images werden nur gelesen und nie verändert.
 
@@ -22,7 +22,7 @@ starten**. Verschlüsselte **LUKS**-Volumes lassen sich entsperren. Images werde
 
 | | |
 |---|---|
-| Container | VMDK (auch streamOptimized aus OVF-Exporten), OVA, OVF, VHD, VHDX, VDI, Raw, ISO, DMG, XVA |
+| Container | VMDK (auch streamOptimized aus OVF-Exporten), OVA, OVF, VHD, VHDX, VDI, QCOW2, Raw, ISO, DMG, XVA |
 | Volumes | MBR, GPT, LVM2 |
 | Dateisysteme | ext2/3/4, XFS, Btrfs, NTFS, FAT, HFS+, SquashFS, ISO 9660, UDF |
 | Verschlüsselung | LUKS1/LUKS2 (PBKDF2, Argon2; AES-XTS, AES-CBC-ESSIV) |
