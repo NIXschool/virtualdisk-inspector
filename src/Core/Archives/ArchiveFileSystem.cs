@@ -153,7 +153,9 @@ internal class ArchiveFileSystem : DiscFileSystem
     {
         if (e is SharpCompress.Common.Tar.TarEntry tar)
         {
-            return (int)(tar.Mode & 0xFFFF) | (e.IsDirectory ? 0x4000 : !string.IsNullOrEmpty(e.LinkTarget) ? 0xA000 : 0x8000);
+            // SharpCompress reports directories with an extra 01000 bit (0777 → 01777); the real sticky bit is lost with it
+            var perm = (int)(tar.Mode & 0xFFF) & (e.IsDirectory ? ~0x200 : ~0);
+            return perm | (e.IsDirectory ? 0x4000 : !string.IsNullOrEmpty(e.LinkTarget) ? 0xA000 : 0x8000);
         }
 
         // 7z sets 0x8000 (FILE_ATTRIBUTE_UNIX_EXTENSION) when the high word is a Unix mode

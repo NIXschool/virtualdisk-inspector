@@ -1383,9 +1383,24 @@ public partial class MainWindow : Window
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "VirtualDisk Inspector");
         var defaultTarget = _settings.LastExtractDir is { } l2 && Directory.Exists(l2) ? l2 : Path.Combine(defaultRoot, NameMapper.Sanitize(baseName));
         var source = sourceOverride ?? string.Join(", ", items.Take(5).Select(i => i.UnixPath)) + (items.Count > 5 ? $" … (+{items.Count - 5})" : "");
-        var dlg = new ExtractWindow(_settings, summary, Loc.T("ex.from", vol.Session.DisplayName, source), items[0].UnixPath, defaultTarget) { Owner = this };
+        var parentName = PathUtil.GetName(PathUtil.GetParent(items[0].Path));
+        var archiveName = items.Count == 1 ? Path.GetFileNameWithoutExtension(items[0].Name) is { Length: > 0 } n ? n : items[0].Name
+            : sourceOverride == null && parentName.Length > 0 ? parentName : baseName;
+        var dlg = new ExtractWindow(_settings, summary, Loc.T("ex.from", vol.Session.DisplayName, source), items[0].UnixPath, defaultTarget, archiveName) { Owner = this };
         if (dlg.ShowDialog() != true)
         {
+            return;
+        }
+
+        _settings.SaveAsArchive = dlg.AsArchive;
+        if (dlg.AsArchive)
+        {
+            _settings.PackFormat = dlg.Format;
+            _settings.LastExtractDir = Path.GetDirectoryName(dlg.TargetDirectory);
+            _settings.PreserveFullPath = dlg.Options.PreserveFullPath;
+            _settings.OpenFolderAfterExtract = dlg.OpenAfter;
+            _settings.Save();
+            _ = RunPackAsync(vol, items, dlg.TargetDirectory, dlg.Format, dlg.Options.PreserveFullPath, dlg.OpenAfter);
             return;
         }
 
@@ -1398,10 +1413,36 @@ public partial class MainWindow : Window
         _ = RunExtractionAsync(vol, items, dlg.TargetDirectory, options, dlg.OpenAfter);
     }
 
-    private async Task RunExtractionAsync(VolumeNode vol, List<FsEntry> items, string target, ExtractOptions options, bool openAfter)
+    /// <summary>Saves the selection as one archive file (.tar.gz, .tar.zst, .tar, .zip).</summary>
+    private async Task RunPackAsync(VolumeNode vol, List<FsEntry> items, string file, VirtualDiskInspector.Core.Archives.PackFormat format, bool fullPath, bool openAfter)
     {
         var cts = BeginOperation(Loc.T("ex.analyzing"));
-        var progress = new Progress<ExtractProgress>(p =>
+        var progress = ExtractProgressReporter();
+        try
+        {
+            var result = await Task.Run(() => VirtualDiskInspector.Core.Archives.ArchiveWriter.Pack(vol, items, file, format, fullPath, progress, cts.Token), cts.Token);
+            EndOperation(cts);
+            SetStatus(Loc.T("pack.done", result.Files, file, PathUtil.FormatSize(new FileInfo(file).Length), result.Duration.ToString(@"mm\:ss")));
+            ShowExtractResult(result, file);
+            if (openAfter)
+            {
+                ShellIntegration.SelectInExplorer(file);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            EndOperation(cts);
+            SetStatus(Loc.T("ex.cancelled"));
+        }
+        catch (Exception ex)
+        {
+            EndOperation(cts);
+            SetStatus(Loc.T("ex.failed"));
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private Progress<ExtractProgress> ExtractProgressReporter() => new(p =>
         {
             if (p.Phase == ExtractPhase.Analyze)
             {
@@ -1419,6 +1460,10 @@ public partial class MainWindow : Window
             }
         });
 
+    private async Task RunExtractionAsync(VolumeNode vol, List<FsEntry> items, string target, ExtractOptions options, bool openAfter)
+    {
+        var cts = BeginOperation(Loc.T("ex.analyzing"));
+        var progress = ExtractProgressReporter();
         try
         {
             var result = await Task.Run(() => new Extractor(vol, options).Extract(items, target, progress, cts.Token), cts.Token);
@@ -1870,6 +1915,26 @@ public partial class MainWindow : Window
         }
 
         var args = Environment.GetCommandLineArgs();
+        if (args.Contains("--extract-dialog") && CurrentVolume is { } dv)
+        {
+            // Test: extract dialog in "archive file" mode for the selection
+            var sel = SelectedRows().Where(r => r.Entry != null).Select(r => r.Entry!).ToList();
+            if (sel.Count == 0)
+            {
+                sel = dv.List(_current!.Path).ToList();
+            }
+
+            _settings.SaveAsArchive = true;
+            var dlg = new ExtractWindow(_settings, Loc.T("ex.many", sel.Count), Loc.T("ex.from", dv.Session.DisplayName, sel[0].UnixPath), sel[0].UnixPath,
+                @"C:\Users\Demo\Documents\VirtualDisk Inspector", sel.Count == 1 ? sel[0].Name : "export")
+            { Owner = this, WindowStartupLocation = WindowStartupLocation.Manual, Left = -30000, Top = 0, ShowActivated = false };
+            dlg.Show();
+            await Task.Delay(1200);
+            SaveElement((FrameworkElement)dlg.Content, dlg, output);
+            dlg.Close();
+            return;
+        }
+
         var sw = Array.IndexOf(args, "--switch-theme");
         if (sw >= 0 && sw + 1 < args.Length)
         {

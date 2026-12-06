@@ -8,7 +8,14 @@
         <TextBlock x:Name="Summary" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
         <TextBlock x:Name="SourceInfo" Margin="0,4,0,0" Classes="muted" TextWrapping="Wrap" MaxHeight="60" TextTrimming="CharacterEllipsis" />
 
-        <TextBlock Text="{l:T dlg.extract.target}" Margin="0,18,0,6" FontWeight="SemiBold" />
+        <TextBlock Text="{l:T dlg.extract.saveAs}" Margin="0,18,0,6" FontWeight="SemiBold" />
+        <StackPanel Orientation="Horizontal" Spacing="18">
+            <RadioButton x:Name="AsFilesRadio" Content="{l:T dlg.extract.asFiles}" GroupName="mode" IsCheckedChanged="Mode_Changed" />
+            <RadioButton x:Name="AsArchiveRadio" Content="{l:T dlg.extract.asArchive}" GroupName="mode" IsCheckedChanged="Mode_Changed" />
+        </StackPanel>
+        <ComboBox x:Name="FormatBox" Margin="28,8,0,0" SelectionChanged="Format_Changed" IsVisible="False" />
+
+        <TextBlock x:Name="TargetLabel" Text="{l:T dlg.extract.target}" Margin="0,16,0,6" FontWeight="SemiBold" />
         <DockPanel>
             <Button DockPanel.Dock="Right" Content="{l:T dlg.extract.browse}" Margin="8,0,0,0" Padding="12,4" Click="Browse_Click" />
             <TextBox x:Name="TargetBox" VerticalContentAlignment="Center" />
@@ -21,8 +28,8 @@
             </TextBlock>
         </CheckBox>
 
-        <TextBlock Text="{l:T dlg.extract.exists}" Margin="0,16,0,6" FontWeight="SemiBold" />
-        <StackPanel Orientation="Horizontal" Spacing="18">
+        <TextBlock x:Name="ExistsLabel" Text="{l:T dlg.extract.exists}" Margin="0,16,0,6" FontWeight="SemiBold" />
+        <StackPanel x:Name="ExistsPanel" Orientation="Horizontal" Spacing="18">
             <RadioButton x:Name="OverwriteRadio" Content="{l:T dlg.extract.overwrite}" GroupName="ow" />
             <RadioButton x:Name="SkipRadio" Content="{l:T dlg.extract.skip}" GroupName="ow" />
             <RadioButton x:Name="RenameRadio" Content="{l:T dlg.extract.rename}" GroupName="ow" />
@@ -31,7 +38,7 @@
         <CheckBox x:Name="OpenAfterBox" Content="{l:T dlg.extract.openAfterLinux}" Margin="0,16,0,0" />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0" Spacing="8">
-            <Button Content="{l:T dlg.extract.ok}" IsDefault="True" Padding="20,6" Click="Ok_Click" Classes="accent" />
+            <Button x:Name="OkButton" Content="{l:T dlg.extract.ok}" IsDefault="True" Padding="20,6" Click="Ok_Click" Classes="accent" />
             <Button Content="{l:T app.cancel}" IsCancel="True" Padding="20,6" Click="Cancel_Click" />
         </StackPanel>
     </StackPanel>

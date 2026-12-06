@@ -168,6 +168,12 @@ LangString CtxCompare ${LANG_GREEK} "Σύγκριση με…"
   WriteRegDWORD HKLM "Software\Classes\SystemFileAssociations\${EXT}\${CTXKEY}\shell\4compare" "CommandFlags" 0x20
   WriteRegStr HKLM "Software\Classes\SystemFileAssociations\${EXT}\${CTXKEY}\shell\4compare\command" "" '"$INSTDIR\${EXENAME}" --compare-with "%1"'
 !macroend
+; Classic submenu only (HKLM and the per-user one of the portable version), used when the Windows 11 package is active:
+; Explorer would otherwise show the packaged entry and the classic one twice under "Show more options".
+!macro RemoveClassicMenu EXT
+  DeleteRegKey HKLM "Software\Classes\SystemFileAssociations\${EXT}\${CTXKEY}"
+  DeleteRegKey HKCU "Software\Classes\SystemFileAssociations\${EXT}\${CTXKEY}"
+!macroend
 !macro UnregisterExt EXT
   DeleteRegValue HKLM "Software\Classes\${EXT}\OpenWithProgids" "${PROGID}"
   DeleteRegKey HKLM "Software\Classes\SystemFileAssociations\${EXT}\${CTXKEY}"
@@ -317,6 +323,33 @@ Section "$(SecAssocName)" SecAssoc
     Pop $0
     ${If} $0 != 0
       DetailPrint "$(Win11MenuFailed)"
+    ${Else}
+      !insertmacro RemoveClassicMenu ".vmdk"
+      !insertmacro RemoveClassicMenu ".ova"
+      !insertmacro RemoveClassicMenu ".ovf"
+      !insertmacro RemoveClassicMenu ".vhd"
+      !insertmacro RemoveClassicMenu ".vhdx"
+      !insertmacro RemoveClassicMenu ".avhdx"
+      !insertmacro RemoveClassicMenu ".vdi"
+      !insertmacro RemoveClassicMenu ".qcow2"
+      !insertmacro RemoveClassicMenu ".qcow"
+      !insertmacro RemoveClassicMenu ".img"
+      !insertmacro RemoveClassicMenu ".iso"
+      !insertmacro RemoveClassicMenu ".dmg"
+      !insertmacro RemoveClassicMenu ".xva"
+      !insertmacro RemoveClassicMenu ".zip"
+      !insertmacro RemoveClassicMenu ".7z"
+      !insertmacro RemoveClassicMenu ".rar"
+      !insertmacro RemoveClassicMenu ".tar"
+      !insertmacro RemoveClassicMenu ".tgz"
+      !insertmacro RemoveClassicMenu ".gz"
+      !insertmacro RemoveClassicMenu ".tbz"
+      !insertmacro RemoveClassicMenu ".tbz2"
+      !insertmacro RemoveClassicMenu ".bz2"
+      !insertmacro RemoveClassicMenu ".txz"
+      !insertmacro RemoveClassicMenu ".xz"
+      !insertmacro RemoveClassicMenu ".tzst"
+      !insertmacro RemoveClassicMenu ".zst"
     ${EndIf}
   ${EndIf}
 !endif
@@ -380,6 +413,32 @@ Section "Uninstall"
   !insertmacro UnregisterExt ".xz"
   !insertmacro UnregisterExt ".tzst"
   !insertmacro UnregisterExt ".zst"
+  !insertmacro RemoveClassicMenu ".vmdk"
+  !insertmacro RemoveClassicMenu ".ova"
+  !insertmacro RemoveClassicMenu ".ovf"
+  !insertmacro RemoveClassicMenu ".vhd"
+  !insertmacro RemoveClassicMenu ".vhdx"
+  !insertmacro RemoveClassicMenu ".avhdx"
+  !insertmacro RemoveClassicMenu ".vdi"
+  !insertmacro RemoveClassicMenu ".qcow2"
+  !insertmacro RemoveClassicMenu ".qcow"
+  !insertmacro RemoveClassicMenu ".img"
+  !insertmacro RemoveClassicMenu ".iso"
+  !insertmacro RemoveClassicMenu ".dmg"
+  !insertmacro RemoveClassicMenu ".xva"
+  !insertmacro RemoveClassicMenu ".zip"
+  !insertmacro RemoveClassicMenu ".7z"
+  !insertmacro RemoveClassicMenu ".rar"
+  !insertmacro RemoveClassicMenu ".tar"
+  !insertmacro RemoveClassicMenu ".tgz"
+  !insertmacro RemoveClassicMenu ".gz"
+  !insertmacro RemoveClassicMenu ".tbz"
+  !insertmacro RemoveClassicMenu ".tbz2"
+  !insertmacro RemoveClassicMenu ".bz2"
+  !insertmacro RemoveClassicMenu ".txz"
+  !insertmacro RemoveClassicMenu ".xz"
+  !insertmacro RemoveClassicMenu ".tzst"
+  !insertmacro RemoveClassicMenu ".zst"
   DeleteRegKey HKLM "Software\VirtualDiskInspector"
   DeleteRegKey HKLM "${UNINSTKEY}"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
@@ -394,6 +453,14 @@ Function .onInit
   ; 64-bit registry view before anything is read (the language and the installation are stored there)
   SetRegView 64
   ReadRegStr $OldVersion HKLM "${UNINSTKEY}" "DisplayVersion"
+  ; InstallDirRegKey is evaluated before SetRegView 64 and would miss the folder: read it here
+  ReadRegStr $1 HKLM "Software\VirtualDiskInspector" "InstallDir"
+  ${If} $1 == ""
+    ReadRegStr $1 HKLM "${UNINSTKEY}" "InstallLocation"
+  ${EndIf}
+  ${If} $1 != ""
+    StrCpy $INSTDIR $1
+  ${EndIf}
   !insertmacro AppLanguageToId
   ${If} $0 != ""
     StrCpy $LANGUAGE $0 ; known language: do not ask again

@@ -386,7 +386,14 @@ public sealed class VolumeNode
         {
             var broken = ex.Message.Contains("symlink", StringComparison.OrdinalIgnoreCase);
             var msg = broken ? Loc.T("err.brokenLink") : Loc.T("err.unreadable", ex.Message);
-            return new FsEntry { Path = path, Name = name, Error = msg, IsBrokenLink = broken };
+            return new FsEntry
+            {
+                Path = path,
+                Name = name,
+                Error = msg,
+                IsBrokenLink = broken,
+                LinkTarget = broken ? SymlinkReader.ReadTarget(_fs!, path) : null,
+            };
         }
     }
 

@@ -9,7 +9,14 @@
         <TextBlock x:Name="Summary" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
         <TextBlock x:Name="SourceInfo" Margin="0,4,0,0" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="60" />
 
-        <TextBlock Text="{l:T dlg.extract.target}" Margin="0,18,0,6" FontWeight="SemiBold" />
+        <TextBlock Text="{l:T dlg.extract.saveAs}" Margin="0,18,0,6" FontWeight="SemiBold" />
+        <StackPanel Orientation="Horizontal">
+            <RadioButton x:Name="AsFilesRadio" Content="{l:T dlg.extract.asFiles}" GroupName="mode" Margin="0,0,18,0" Checked="Mode_Changed" />
+            <RadioButton x:Name="AsArchiveRadio" Content="{l:T dlg.extract.asArchive}" GroupName="mode" Checked="Mode_Changed" />
+        </StackPanel>
+        <ComboBox x:Name="FormatBox" Margin="28,8,0,0" SelectionChanged="Format_Changed" Visibility="Collapsed" />
+
+        <TextBlock x:Name="TargetLabel" Text="{l:T dlg.extract.target}" Margin="0,16,0,6" FontWeight="SemiBold" />
         <DockPanel>
             <Button DockPanel.Dock="Right" Content="{l:T dlg.extract.browse}" Margin="8,0,0,0" Padding="12,4" Click="Browse_Click" />
             <TextBox x:Name="TargetBox" VerticalContentAlignment="Center" />
@@ -22,8 +29,8 @@
             </TextBlock>
         </CheckBox>
 
-        <TextBlock Text="{l:T dlg.extract.exists}" Margin="0,16,0,6" FontWeight="SemiBold" />
-        <StackPanel Orientation="Horizontal">
+        <TextBlock x:Name="ExistsLabel" Text="{l:T dlg.extract.exists}" Margin="0,16,0,6" FontWeight="SemiBold" />
+        <StackPanel x:Name="ExistsPanel" Orientation="Horizontal">
             <RadioButton x:Name="OverwriteRadio" Content="{l:T dlg.extract.overwrite}" Margin="0,0,18,0" GroupName="ow" />
             <RadioButton x:Name="SkipRadio" Content="{l:T dlg.extract.skip}" Margin="0,0,18,0" GroupName="ow" />
             <RadioButton x:Name="RenameRadio" Content="{l:T dlg.extract.rename}" GroupName="ow" />

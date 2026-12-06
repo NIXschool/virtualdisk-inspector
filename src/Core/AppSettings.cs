@@ -16,6 +16,11 @@ public sealed class AppSettings
 
     public bool OpenFolderAfterExtract { get; set; } = true;
 
+    /// <summary>Last choice in the extract dialog: save as one archive file instead of single files.</summary>
+    public bool SaveAsArchive { get; set; }
+
+    public Archives.PackFormat PackFormat { get; set; } = Archives.PackFormat.TarGz;
+
     public string? LastOpenDir { get; set; }
 
     /// <summary>UI language code (en, de, fr, es, it, el) or null for the Windows language.</summary>

@@ -45,7 +45,9 @@ public enum EntryType
 }
 
 /// <summary>One side of a compared entry.</summary>
-public sealed record DiffSide(EntryType Type, long Length, DateTime? ModifiedUtc, string Mode, string Owner, string? LinkTarget, string? Sha256);
+/// <param name="Owner">For display: names if known (from /etc/passwd), else IDs.</param>
+/// <param name="OwnerId">Numeric "uid:gid" – compared, so that names vs. IDs (archive without /etc/passwd) are no difference.</param>
+public sealed record DiffSide(EntryType Type, long Length, DateTime? ModifiedUtc, string Mode, string Owner, string? LinkTarget, string? Sha256, string OwnerId = "");
 
 public sealed class DiffItem
 {
@@ -350,7 +352,7 @@ public static class DiffEngine
             d |= DiffAspects.Permissions;
         }
 
-        if (a.Owner != b.Owner)
+        if (a.OwnerId != b.OwnerId)
         {
             d |= DiffAspects.Owner;
         }
@@ -374,7 +376,7 @@ public static class DiffEngine
 
         return new DiffSide(n.Type, n.Type == EntryType.File ? e.Length : 0, e.ModifiedUtc,
             e.Mode is { } m ? PathUtil.FormatMode(m, null, n.Type == EntryType.Directory)[1..] : "",
-            e.OwnerString, null, sha);
+            e.OwnerString, null, sha, e.Uid is null ? "" : $"{e.Uid}:{e.Gid}");
     }
 
     private static Dictionary<string, Node> Scan(VolumeNode vol, DiffFilter filter, StringComparer comparer, DiffPhase phase,

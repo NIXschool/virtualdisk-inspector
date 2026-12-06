@@ -52,6 +52,12 @@ internal static class ShellIntegration
         Process.Start(new ProcessStartInfo("rundll32.exe", $"shell32.dll,OpenAs_RunDLL \"{path}\"") { UseShellExecute = false });
     }
 
+    /// <summary>Opens Explorer with the file selected.</summary>
+    public static void SelectInExplorer(string file)
+    {
+        Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{file}\"") { UseShellExecute = true });
+    }
+
     public static void ShowInExplorer(string folder)
     {
         Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
@@ -100,11 +106,24 @@ internal static class ShellIntegration
                 key.SetValue(ProgId, Array.Empty<byte>(), RegistryValueKind.None);
             }
 
-            RegisterContextMenu(ext, exe);
+            if (Windows11PackageActive)
+            {
+                // the packaged menu already appears in both context menus – a classic entry would show up twice
+                Registry.CurrentUser.DeleteSubKeyTree($@"Software\Classes\SystemFileAssociations\{ext}\shell\{MenuKey}", false);
+            }
+            else
+            {
+                RegisterContextMenu(ext, exe);
+            }
         }
 
         NotifyShell();
     }
+
+    /// <summary>Installed version on Windows 11: the installer registered the sparse package with the modern menu.</summary>
+    private static bool Windows11PackageActive =>
+        Environment.OSVersion.Version.Build >= 22000
+        && File.Exists(Path.Combine(AppContext.BaseDirectory, "VirtualDiskInspector-shell.msix"));
 
     /// <summary>
     /// Right-click submenu "VirtualDisk Inspector" for one extension (classic Explorer menu; Windows 11 lists it under

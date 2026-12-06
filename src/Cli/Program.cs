@@ -261,6 +261,25 @@ try
             return result.Errors.Count > 0 ? 2 : 0;
         }
 
+        case "pack":
+        {
+            // Save paths of a volume as one archive file: pack <image> <vol> <path>... -o <file.tar.gz|.tar.zst|.tar|.zip> [--full-path]
+            var vol = GetVolume(session, args, 2);
+            var oi = Array.IndexOf(args, "-o");
+            if (oi < 0 || oi + 1 >= args.Length)
+            {
+                throw new ArgumentException(Loc.T("cli.noTarget"));
+            }
+
+            var target = Path.GetFullPath(args[oi + 1]);
+            var sources = args.Skip(3).Take(oi - 3).Where(a => !a.StartsWith("--")).Select(a => vol.Stat(PathUtil.FromUnix(a))).ToList();
+            var result = VirtualDiskInspector.Core.Archives.ArchiveWriter.Pack(vol, sources, target,
+                VirtualDiskInspector.Core.Archives.ArchiveWriter.FromFileName(target), args.Contains("--full-path"));
+            Console.WriteLine(Loc.T("rep.target", target));
+            Console.WriteLine(result.BuildReport());
+            return result.Errors.Count == 0 ? 0 : 2;
+        }
+
         case "extract-all":
         {
             // Like "Extract to folder next to it" in the file manager: all readable volumes, one sub-folder each.
