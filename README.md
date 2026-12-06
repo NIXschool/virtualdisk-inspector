@@ -107,6 +107,13 @@ patterns can be added. Text files show a line diff; symbolic links are compared 
 **PDF report**, self-contained **HTML report**, **CSV** or **JSON**. Command line:
 `vdinspect diff <imageA> <vol> <imageB> <vol> [--thorough] [--report report.pdf]`.
 
+## Safety with untrusted images
+
+Images and archives from unknown sources are treated as hostile input: references to network or device paths are
+refused before anything is opened, decompression bombs and lying headers are stopped, extracted names never leave the
+target folder and lose deceptive control/bidi characters, hanging parsers are stopped by a time limit, and programs or
+scripts from an image are never started by double-click. Details in [SECURITY-HARDENING.md](SECURITY-HARDENING.md).
+
 ## Command line (`vdinspect`)
 
 ```

@@ -874,6 +874,19 @@ public partial class MainWindow : Window
             return;
         }
 
+        // never start programs or scripts from an (untrusted) image by double-click
+        if (VirtualDiskInspector.Core.Security.FileSafety.IsRunnable(entry) && !ImageSession.IsSupportedFile(entry.Name))
+        {
+            await MessageDialog.ShowAsync(this, Loc.T("sec.blockedExecLinux", entry.Name));
+            return;
+        }
+
+        if (entry.Length > VirtualDiskInspector.Core.Security.Limits.TempBudget(LinuxShell.TempRoot))
+        {
+            await MessageDialog.ShowAsync(this, Loc.T("sec.tempNoSpace", PathUtil.FormatSize(entry.Length)));
+            return;
+        }
+
         SetStatus(Loc.T("open.status", entry.Name));
         try
         {

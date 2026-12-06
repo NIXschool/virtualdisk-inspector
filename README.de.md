@@ -108,6 +108,13 @@ ausgeblendet; eigene Muster lassen sich ergänzen. Textdateien zeigen einen Zeil
 ihr Ziel verglichen. Das Ergebnis lässt sich als **PDF-Bericht**, eigenständiger **HTML-Bericht**, **CSV** oder **JSON**
 exportieren. Kommandozeile: `vdinspect diff <imageA> <vol> <imageB> <vol> [--thorough] [--report bericht.pdf]`.
 
+## Sicherheit bei fremden Images
+
+Images und Archive aus unbekannter Quelle gelten als feindliche Eingabe: Verweise auf Netzwerk- oder Gerätepfade werden
+vor dem Öffnen abgelehnt, Kompressionsbomben und gelogene Header gestoppt, entpackte Namen verlassen nie den Zielordner
+und verlieren täuschende Steuer-/Bidi-Zeichen, hängende Parser werden per Zeitlimit beendet, und Programme oder Skripte
+aus einem Image starten nie per Doppelklick. Details in [SECURITY-HARDENING.md](SECURITY-HARDENING.md#sicherheits-härtung).
+
 ## Kommandozeile (`vdinspect`)
 
 ```

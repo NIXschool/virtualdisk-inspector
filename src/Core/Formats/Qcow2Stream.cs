@@ -108,6 +108,13 @@ public sealed class Qcow2Stream : Stream
         var cryptMethod = BinaryPrimitives.ReadUInt32BigEndian(h.AsSpan(32));
         var l1Size = (int)BinaryPrimitives.ReadUInt32BigEndian(h.AsSpan(36));
         var l1Offset = (long)BinaryPrimitives.ReadUInt64BigEndian(h.AsSpan(40));
+        // header values decide allocations: an L1 table never needs more entries than the virtual size requires
+        var maxL1 = clusterBits is >= 9 and <= 21 ? (size >> (clusterBits + clusterBits - 3)) + 2 : 0;
+        if (size < 0 || l1Size < 0 || l1Size > Math.Min(maxL1 + 1, 32L << 20) || backingSize is < 0 or > 1023)
+        {
+            throw new InvalidDataException($"Implausible QCOW2 header (L1 entries {l1Size}, backing name {backingSize} bytes)");
+        }
+
         if (clusterBits is < 9 or > 21)
         {
             throw new InvalidDataException($"Invalid QCOW2 cluster size 2^{clusterBits}");
@@ -230,36 +237,77 @@ public sealed class Qcow2Stream : Stream
         };
     }
 
+    /// <summary>
+    /// The backing name comes from the image (untrusted): network shares, device paths and pseudo file systems are
+    /// refused before anything is touched. The image's own folder is tried first (chains copied from another machine).
+    /// </summary>
     private static string ResolveBacking(string name, string? imagePath)
     {
-        if (name.StartsWith("json:", StringComparison.Ordinal) || name.Contains("://", StringComparison.Ordinal))
+        if (name.StartsWith("json:", StringComparison.Ordinal))
         {
             throw new NotSupportedException($"QCOW2 backing file '{name}'");
         }
 
-        if (Path.IsPathRooted(name) && File.Exists(name))
+        if (Security.PathSafety.IsRemoteOrDevice(name))
         {
-            return name;
+            throw new Security.UnsafeReferenceException(name, Localization.Loc.T("sec.remote"));
         }
 
         var dir = imagePath != null ? Path.GetDirectoryName(Path.GetFullPath(imagePath)) : null;
         if (dir != null)
         {
-            var candidate = Path.Combine(dir, name);
-            if (File.Exists(candidate))
+            // relative to the image, or the same file name next to it (absolute path from another machine)
+            var fileName = Path.GetFileName(name.Replace('\\', '/'));
+            foreach (var candidate in new[] { name, fileName })
             {
-                return candidate;
-            }
+                if (Path.IsPathRooted(candidate) || candidate.Length == 0)
+                {
+                    continue;
+                }
 
-            // Absolute path from another machine: try the file name next to the image.
-            var sibling = Path.Combine(dir, Path.GetFileName(name.Replace('\\', '/')));
-            if (File.Exists(sibling))
+                if (Security.PathSafety.TryResolve(dir, candidate, allowAbsolute: false, out _) is { } p && File.Exists(p))
+                {
+                    return p;
+                }
+            }
+        }
+
+        if (Path.IsPathRooted(name))
+        {
+            // absolute local path (e.g. /var/lib/libvirt/images/base.qcow2) – but never devices or /proc, /sys
+            var full = Security.PathSafety.Resolve(dir ?? ".", name, allowAbsolute: true);
+            if (File.Exists(full))
             {
-                return sibling;
+                // only real disk images: otherwise a crafted image could show e.g. ~/.ssh/id_rsa as "disk content"
+                if (!LooksLikeDiskImage(full))
+                {
+                    throw new Security.UnsafeReferenceException(name, Localization.Loc.T("sec.notImage"));
+                }
+
+                return full;
             }
         }
 
         throw new FileNotFoundException($"QCOW2 backing file not found: {name}", name);
+    }
+
+    private static bool LooksLikeDiskImage(string path)
+    {
+        try
+        {
+            using var f = File.OpenRead(path);
+            var head = new byte[4];
+            if (f.ReadAtLeast(head, 4, throwOnEndOfStream: false) == 4 && IsQcow2(head))
+            {
+                return true;
+            }
+        }
+        catch
+        {
+            return false;
+        }
+
+        return Path.GetExtension(path).ToLowerInvariant() is ".img" or ".raw" or ".qcow2" or ".qcow";
     }
 
     public override bool CanRead => true;

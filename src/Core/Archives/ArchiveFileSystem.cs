@@ -47,18 +47,21 @@ internal class ArchiveFileSystem : DiscFileSystem
 
     private readonly IArchive? _archive;
     private readonly string _cacheDir;
+    private readonly Security.TempBudget _budget;
+    private int _entries;
     private readonly string _label;
     private readonly Node _root = new() { Name = "", IsDirectory = true, Inode = 1 };
     private long _nextInode = 2;
     private bool _materialized;
 
     /// <summary>Archive with entries.</summary>
-    internal ArchiveFileSystem(IArchive archive, string label, string cacheDir)
+    internal ArchiveFileSystem(IArchive archive, string label, string cacheDir, Security.TempBudget budget)
         : base(new DiscFileSystemOptions())
     {
         _archive = archive;
         _label = label;
         _cacheDir = cacheDir;
+        _budget = budget;
         foreach (var e in archive.Entries)
         {
             Add(e);
@@ -66,11 +69,12 @@ internal class ArchiveFileSystem : DiscFileSystem
     }
 
     /// <summary>Single file (content of a .gz/.bz2/.xz/.zst that is not a TAR).</summary>
-    internal ArchiveFileSystem(string name, string file, DateTime modified, string label, string cacheDir)
+    internal ArchiveFileSystem(string name, string file, DateTime modified, string label, string cacheDir, Security.TempBudget budget)
         : base(new DiscFileSystemOptions())
     {
         _label = label;
         _cacheDir = cacheDir;
+        _budget = budget;
         _root.Children[name] = new Node
         {
             Name = name, Parent = _root, Length = new FileInfo(file).Length, Modified = modified, FilePath = file, Inode = _nextInode++,
@@ -104,10 +108,16 @@ internal class ArchiveFileSystem : DiscFileSystem
             key = key[2..];
         }
 
-        var parts = key.Split('/', StringSplitOptions.RemoveEmptyEntries).Where(p => p != ".").ToArray();
+        // "." and ".." are never names: dropping them keeps every entry inside the archive root (zip slip)
+        var parts = key.Split('/', StringSplitOptions.RemoveEmptyEntries).Where(p => p is not ("." or "..")).ToArray();
         if (parts.Length == 0)
         {
             return;
+        }
+
+        if (++_entries > Security.Limits.MaxArchiveEntries)
+        {
+            throw new InvalidDataException(Localization.Loc.T("sec.tooManyEntries", Security.Limits.MaxArchiveEntries));
         }
 
         var dir = _root;
@@ -168,10 +178,10 @@ internal class ArchiveFileSystem : DiscFileSystem
     }
 
     /// <summary>Picks the Unix variant when the archive carries Unix metadata.</summary>
-    internal static ArchiveFileSystem Create(IArchive archive, string label, string cacheDir) =>
+    internal static ArchiveFileSystem Create(IArchive archive, string label, string cacheDir, Security.TempBudget budget) =>
         archive.Type == ArchiveType.Tar || archive.Entries.Any(e => UnixMode(e) != null)
-            ? new UnixArchiveFileSystem(archive, label, cacheDir)
-            : new ArchiveFileSystem(archive, label, cacheDir);
+            ? new UnixArchiveFileSystem(archive, label, cacheDir, budget)
+            : new ArchiveFileSystem(archive, label, cacheDir, budget);
 
     private Node Child(Node dir, string name, bool isDirectory)
     {
@@ -189,8 +199,9 @@ internal class ArchiveFileSystem : DiscFileSystem
         try
         {
             using var s = e.OpenEntryStream();
-            using var r = new StreamReader(s);
-            return r.ReadToEnd();
+            var buf = new byte[4096];
+            var n = s.ReadAtLeast(buf, buf.Length, throwOnEndOfStream: false);
+            return System.Text.Encoding.UTF8.GetString(buf, 0, n);
         }
         catch
         {
@@ -373,12 +384,13 @@ internal class ArchiveFileSystem : DiscFileSystem
             return new MemoryStream([], writable: false);
         }
 
+        // the declared size is a header value: never read more than that (and fail if the data is larger)
         if (n.Length <= MemoryLimit)
         {
             var ms = new MemoryStream((int)Math.Max(0, n.Length));
             using (var s = n.Entry.OpenEntryStream())
             {
-                s.CopyTo(ms);
+                new Security.TempBudget(long.MaxValue).Copy(s, ms, n.Length);
             }
 
             ms.Position = 0;
@@ -386,12 +398,14 @@ internal class ArchiveFileSystem : DiscFileSystem
         }
 
         // large entry: extract once into the cache, then read it from there (seekable)
-        n.FilePath = CacheFile();
+        var file = CacheFile();
         using (var s = n.Entry.OpenEntryStream())
-        using (var f = File.Create(n.FilePath))
+        using (var f = File.Create(file))
         {
-            s.CopyTo(f);
+            _budget.Copy(s, f, n.Length);
         }
+
+        n.FilePath = file;
 
         return new FileStream(n.FilePath, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16);
     }
@@ -424,8 +438,9 @@ internal class ArchiveFileSystem : DiscFileSystem
 
             var file = CacheFile();
             using (var f = File.Create(file))
+            using (var s = reader.OpenEntryStream())
             {
-                reader.WriteEntryTo(f);
+                _budget.Copy(s, f, node.Length);
             }
 
             node.FilePath = file;
@@ -478,8 +493,8 @@ internal class ArchiveFileSystem : DiscFileSystem
 /// <summary>Archive with Unix metadata (TAR, ZIP/7z from Unix): adds permissions, owners and inodes.</summary>
 internal sealed class UnixArchiveFileSystem : ArchiveFileSystem, IUnixFileSystem
 {
-    internal UnixArchiveFileSystem(IArchive archive, string label, string cacheDir)
-        : base(archive, label, cacheDir)
+    internal UnixArchiveFileSystem(IArchive archive, string label, string cacheDir, Security.TempBudget budget)
+        : base(archive, label, cacheDir, budget)
     {
     }
 

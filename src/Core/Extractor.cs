@@ -117,9 +117,13 @@ public sealed class Extractor
     private readonly ExtractOptions _options;
     private readonly NameMapper _names;
 
+    // Mark of the Web travels with the content: files from a downloaded image keep "from the internet" (Windows)
+    private readonly bool _markFromInternet;
+
     public Extractor(VolumeNode volume, ExtractOptions? options = null)
     {
         _volume = volume;
+        _markFromInternet = Security.FileSafety.HasMarkOfTheWeb(volume.Session.SourcePath);
         _options = options ?? new ExtractOptions();
         _names = new NameMapper(_options.WindowsCompatibleNames);
     }
@@ -202,6 +206,11 @@ public sealed class Extractor
                     TrySetTime(() => File.SetLastWriteTimeUtc(LongPath(target), mt));
                 }
 
+                if (_markFromInternet)
+                {
+                    Security.FileSafety.MarkFromInternet(LongPath(target));
+                }
+
                 if (_options.ApplyUnixPermissions && p.Entry.Mode is { } fm && !OperatingSystem.IsWindows())
                 {
                     TrySetTime(() => File.SetUnixFileMode(target, (UnixFileMode)(fm & 0x1FF) | UnixFileMode.UserRead));
@@ -242,10 +251,19 @@ public sealed class Extractor
         return result;
     }
 
+    /// <summary>Maximum folder depth (recursion; hostile archives can nest tens of thousands of levels).</summary>
+    public const int MaxDepth = 512;
+
     private void AddToPlan(FsEntry entry, string parentTarget, List<PlanItem> plan, HashSet<long> chain, ExtractResult result,
-        ref long totalBytes, IProgress<ExtractProgress>? progress, Stopwatch lastReport, CancellationToken ct)
+        ref long totalBytes, IProgress<ExtractProgress>? progress, Stopwatch lastReport, CancellationToken ct, int depth = 0)
     {
         ct.ThrowIfCancellationRequested();
+        if (depth > MaxDepth)
+        {
+            result.Errors.Add((entry.UnixPath, Loc.T("sec.tooDeep", MaxDepth)));
+            return;
+        }
+
         if (entry.IsBrokenLink)
         {
             result.BrokenLinks.Add(entry.UnixPath);
@@ -300,7 +318,7 @@ public sealed class Extractor
 
         foreach (var child in children.OrderBy(c => c.Name, StringComparer.Ordinal))
         {
-            AddToPlan(child, target, plan, chain, result, ref totalBytes, progress, lastReport, ct);
+            AddToPlan(child, target, plan, chain, result, ref totalBytes, progress, lastReport, ct, depth + 1);
         }
 
         if (entry.Inode is { } i)
@@ -467,9 +485,17 @@ public sealed class NameMapper
         return candidate;
     }
 
+    /// <summary>
+    /// Control characters and bidirectional overrides (U+202E "RIGHT-TO-LEFT OVERRIDE" turns "rechnung\u202Efdp.exe"
+    /// into what looks like "rechnungexe.pdf") are replaced on both platforms – file names from images are untrusted.
+    /// </summary>
+    public static bool IsDeceptive(char c) =>
+        c < 32 || c == 0x7F || c is >= '\u202A' and <= '\u202E' or >= '\u2066' and <= '\u2069' or '\u200E' or '\u200F' or '\u061C';
+
     public static string SanitizeUnix(string name)
     {
-        var result = name.Replace('/', '_').Replace('\0', '_');
+        var chars = name.Select(c => c == '/' || IsDeceptive(c) ? '_' : c).ToArray();
+        var result = new string(chars);
         return result is "" or "." or ".." ? "_" + result : result;
     }
 
@@ -478,7 +504,7 @@ public sealed class NameMapper
         var sb = new StringBuilder(name.Length);
         foreach (var c in name)
         {
-            sb.Append(c < 32 || c is '<' or '>' or ':' or '"' or '/' or '\\' or '|' or '?' or '*' ? '_' : c);
+            sb.Append(IsDeceptive(c) || c is '<' or '>' or ':' or '"' or '/' or '\\' or '|' or '?' or '*' ? '_' : c);
         }
 
         // Trailing dots and spaces are silently stripped by Windows.

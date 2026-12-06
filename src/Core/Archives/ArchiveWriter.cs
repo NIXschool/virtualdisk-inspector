@@ -146,7 +146,13 @@ public static class ArchiveWriter
         }
 
         list.Add(new Item(e, name));
-        if (e.IsDirectory && depth < 256)
+        if (e.IsDirectory && depth >= Extractor.MaxDepth)
+        {
+            result.Errors.Add((e.UnixPath, Loc.T("sec.tooDeep", Extractor.MaxDepth)));
+            return;
+        }
+
+        if (e.IsDirectory)
         {
             IReadOnlyList<FsEntry> children;
             try

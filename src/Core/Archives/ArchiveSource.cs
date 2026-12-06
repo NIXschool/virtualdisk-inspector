@@ -16,6 +16,7 @@ public sealed class ArchiveSource : IDisposable
     private string _archivePath;
     private ArchiveKind _contentKind;
     private DateTime _modified;
+    private Security.TempBudget _budget = new(long.MaxValue);
 
     private ArchiveSource(string path, string tempDir)
     {
@@ -35,7 +36,12 @@ public sealed class ArchiveSource : IDisposable
 
     public static ArchiveSource Open(string path, string tempDir)
     {
-        var src = new ArchiveSource(path, tempDir) { SourcePath = path, _modified = File.GetLastWriteTimeUtc(path) };
+        var src = new ArchiveSource(path, tempDir)
+        {
+            SourcePath = path,
+            _modified = File.GetLastWriteTimeUtc(path),
+            _budget = new Security.TempBudget(Security.Limits.TempBudget(tempDir)),
+        };
         ArchiveKind kind;
         using (var fs = File.OpenRead(path))
         {
@@ -52,7 +58,7 @@ public sealed class ArchiveSource : IDisposable
             using (var input = File.OpenRead(path))
             using (var output = File.Create(inner))
             {
-                ArchiveFormats.Decompress(kind, input, output);
+                ArchiveFormats.Decompress(kind, input, output, src._budget);
             }
 
             src._archivePath = inner;
@@ -80,7 +86,7 @@ public sealed class ArchiveSource : IDisposable
 
         try
         {
-            using var a = ArchiveFactory.OpenArchive(_archivePath, new ReaderOptions());
+            using var a = ArchiveFactory.OpenArchive(new CachedFileStream(_archivePath), new ReaderOptions());
             var encrypted = a.IsEncrypted || a.Entries.Any(e => e.IsEncrypted);
             if (encrypted)
             {
@@ -107,21 +113,21 @@ public sealed class ArchiveSource : IDisposable
         var cache = Path.Combine(_tempDir, "cache-" + Guid.NewGuid().ToString("N")[..8]);
         if (_contentKind is ArchiveKind.GZip or ArchiveKind.BZip2 or ArchiveKind.Xz or ArchiveKind.Zstd)
         {
-            return new ArchiveFileSystem(ArchiveFormats.InnerName(Path.GetFileName(SourcePath)), _archivePath, _modified, Label, cache);
+            return new ArchiveFileSystem(ArchiveFormats.InnerName(Path.GetFileName(SourcePath)), _archivePath, _modified, Label, cache, _budget);
         }
 
         IArchive? archive = null;
         try
         {
             // the archive is read lazily: header-encrypted entries fail only when the file list is built
-            archive = ArchiveFactory.OpenArchive(_archivePath, new ReaderOptions { Password = password, LeaveStreamOpen = false });
+            archive = ArchiveFactory.OpenArchive(new CachedFileStream(_archivePath), new ReaderOptions { Password = password, LeaveStreamOpen = false });
             if (password != null && !VerifyPassword(archive, ct))
             {
                 archive.Dispose();
                 return null;
             }
 
-            return ArchiveFileSystem.Create(archive, Label, cache);
+            return ArchiveFileSystem.Create(archive, Label, cache, _budget);
         }
         catch (Exception ex) when (password != null && (IsPasswordProblem(ex) || ex is SharpCompress.Common.InvalidFormatException or InvalidDataException))
         {

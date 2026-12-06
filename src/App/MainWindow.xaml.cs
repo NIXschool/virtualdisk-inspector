@@ -858,6 +858,19 @@ public partial class MainWindow : Window
             return;
         }
 
+        // never start programs or scripts from an (untrusted) image by double-click
+        if (!withDialog && VirtualDiskInspector.Core.Security.FileSafety.IsRunnable(entry) && !ImageSession.IsSupportedFile(entry.Name))
+        {
+            MessageBox.Show(this, Loc.T("sec.blockedExec", entry.Name), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (entry.Length > VirtualDiskInspector.Core.Security.Limits.TempBudget(ShellIntegration.TempRoot))
+        {
+            MessageBox.Show(this, Loc.T("sec.tempNoSpace", PathUtil.FormatSize(entry.Length)), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
         SetStatus(Loc.T("open.status", entry.Name));
         try
         {
@@ -868,6 +881,9 @@ public partial class MainWindow : Window
             {
                 throw new IOException(Loc.T("status.extractFailedFile"));
             }
+
+            // temporary copies count as "from the internet": Office Protected View, SmartScreen
+            VirtualDiskInspector.Core.Security.FileSafety.MarkFromInternet(file);
 
             if (!withDialog && ImageSession.IsSupportedFile(file))
             {
@@ -1687,6 +1703,11 @@ public partial class MainWindow : Window
             SetStatus(Loc.T("drag.preparing", files));
             var dir = ShellIntegration.NewTempDir();
             new Extractor(vol).Extract(items, dir);
+            foreach (var file in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+            {
+                VirtualDiskInspector.Core.Security.FileSafety.MarkFromInternet(file); // dropped copies count as "from the internet"
+            }
+
             paths = Directory.EnumerateFileSystemEntries(dir).ToArray();
         }
         catch (Exception ex)

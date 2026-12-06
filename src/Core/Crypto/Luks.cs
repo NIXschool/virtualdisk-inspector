@@ -238,6 +238,7 @@ internal sealed class LuksHeader
         var result = new List<byte[]>();
         foreach (var slot in _slots)
         {
+            ValidateSlot(slot);
             var len = slot.KeyBytes * slot.Stripes;
             var padded = (len + 511) / 512 * 512;
             var buf = new byte[padded];
@@ -298,8 +299,41 @@ internal sealed class LuksHeader
         return null;
     }
 
+    /// <summary>
+    /// Key slot parameters come from the (untrusted) header and decide memory and CPU time: anything far beyond what
+    /// cryptsetup creates is refused instead of allocating gigabytes or running for hours.
+    /// </summary>
+    private static void ValidateSlot(KeySlot slot)
+    {
+        bool ok = slot.KeyBytes is > 0 and <= 128 && slot.Stripes is > 0 and <= 16384 && slot.AreaKeySize is > 0 and <= 128 && slot.Salt.Length <= 1024;
+        switch (slot.KdfType)
+        {
+            case "pbkdf2":
+                ok &= slot.Iterations is > 0 and <= 100_000_000;
+                break;
+            case "argon2i" or "argon2id":
+                ok &= slot.Time is > 0 and <= 1000 && slot.MemoryKiB is > 0 and <= 4 * 1024 * 1024 && slot.Cpus is > 0 and <= 64;
+                break;
+        }
+
+        if (!ok)
+        {
+            throw new InvalidDataException(Localization.Loc.T("sec.luksParams"));
+        }
+
+        if (slot.KdfType.StartsWith("argon2", StringComparison.Ordinal))
+        {
+            var available = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes;
+            if (available > 0 && slot.MemoryKiB * 1024L > available * 8 / 10)
+            {
+                throw new InvalidDataException(Localization.Loc.T("sec.luksMemory", PathUtil.FormatSize(slot.MemoryKiB * 1024L)));
+            }
+        }
+    }
+
     private static byte[] DeriveKey(KeySlot slot, byte[] passphrase)
     {
+        ValidateSlot(slot);
         switch (slot.KdfType)
         {
             case "pbkdf2":
@@ -311,7 +345,7 @@ internal sealed class LuksHeader
                 a.Salt = slot.Salt;
                 a.Iterations = slot.Time;
                 a.MemorySize = slot.MemoryKiB;
-                a.DegreeOfParallelism = Math.Max(1, slot.Cpus);
+                a.DegreeOfParallelism = Math.Clamp(slot.Cpus, 1, Environment.ProcessorCount);
                 return a.GetBytes(slot.AreaKeySize);
             }
 

@@ -422,9 +422,13 @@ public static class DiffEngine
                 map[unix] = new Node(e, type);
 
                 // Links are compared by target and never followed (/lib → usr/lib would otherwise be listed twice).
-                if (type == EntryType.Directory && depth < 256)
+                if (type == EntryType.Directory && depth < Extractor.MaxDepth)
                 {
                     stack.Push((e.Path, depth + 1));
+                }
+                else if (type == EntryType.Directory)
+                {
+                    errors.Add((unix, Localization.Loc.T("sec.tooDeep", Extractor.MaxDepth)));
                 }
             }
 

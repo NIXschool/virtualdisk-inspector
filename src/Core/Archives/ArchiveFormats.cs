@@ -18,6 +18,70 @@ public enum ArchiveKind
     Zstd,
 }
 
+/// <summary>
+/// Read-only file stream that caches the length: archive readers query it for every entry, and each query is a system
+/// call – very slow on network or WSL drives (100,000 entries took minutes).
+/// </summary>
+internal sealed class CachedFileStream(string path) : Stream
+{
+    private readonly FileStream _inner = new(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16);
+    private readonly long _length = new FileInfo(path).Length;
+    private long _position;
+
+    public override bool CanRead => true;
+
+    public override bool CanSeek => true;
+
+    public override bool CanWrite => false;
+
+    public override long Length => _length;
+
+    public override long Position
+    {
+        get => _position;
+        set => _position = value;
+    }
+
+    public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
+
+    public override int Read(Span<byte> buffer)
+    {
+        if (_inner.Position != _position)
+        {
+            _inner.Position = _position;
+        }
+
+        var n = _inner.Read(buffer);
+        _position += n;
+        return n;
+    }
+
+    public override long Seek(long offset, SeekOrigin origin) => _position = origin switch
+    {
+        SeekOrigin.Begin => offset,
+        SeekOrigin.Current => _position + offset,
+        _ => _length + offset,
+    };
+
+    public override void Flush()
+    {
+    }
+
+    public override void SetLength(long value) => throw new NotSupportedException();
+
+    public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _inner.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+}
+
 /// <summary>Recognises archives by signature and removes an outer compression layer.</summary>
 public static class ArchiveFormats
 {
@@ -60,8 +124,8 @@ public static class ArchiveFormats
         _ => "ZST",
     };
 
-    /// <summary>Decompresses a .gz/.bz2/.xz/.zst stream into <paramref name="target"/>.</summary>
-    public static void Decompress(ArchiveKind kind, Stream input, Stream target, CancellationToken ct = default)
+    /// <summary>Decompresses a .gz/.bz2/.xz/.zst stream into <paramref name="target"/>, within the temp budget (bombs).</summary>
+    public static void Decompress(ArchiveKind kind, Stream input, Stream target, Security.TempBudget budget, CancellationToken ct = default)
     {
         using Stream d = kind switch
         {
@@ -71,13 +135,7 @@ public static class ArchiveFormats
             ArchiveKind.Zstd => new ZstdSharp.DecompressionStream(input, leaveOpen: true),
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
-        var buf = new byte[1 << 20];
-        int r;
-        while ((r = d.Read(buf, 0, buf.Length)) > 0)
-        {
-            ct.ThrowIfCancellationRequested();
-            target.Write(buf, 0, r);
-        }
+        budget.Copy(d, target, long.MaxValue, ct);
     }
 
     /// <summary>Name of the content of a single compressed file: "notes.txt.gz" → "notes.txt", "x.tgz" → "x.tar".</summary>

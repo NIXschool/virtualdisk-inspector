@@ -4,7 +4,7 @@ namespace VirtualDiskInspector.Core;
 /// Read-only stream wrapper that serialises every access on a shared lock.
 /// DiscUtils objects are not thread-safe, and all streams of one image share the same backing file.
 /// </summary>
-internal sealed class LockedStream(Stream inner, object sync, bool ownPosition = false) : Stream
+internal sealed class LockedStream(Stream inner, object sync, bool ownPosition = false, Security.Watchdog? guard = null) : Stream
 {
     // With ownPosition the wrapper keeps its own read position, for inner streams that are shared
     // with other readers (e.g. a disk's content stream, also used by the volume manager).
@@ -45,18 +45,51 @@ internal sealed class LockedStream(Stream inner, object sync, bool ownPosition =
 
     public override int Read(Span<byte> buffer)
     {
+        if (guard != null)
+        {
+            // file content of a parsed file system: the read runs through the watchdog (endless loops in parsers)
+            var len = buffer.Length;
+            var tmp = System.Buffers.ArrayPool<byte>.Shared.Rent(len);
+            try
+            {
+                // the lock stays with the caller: if the parser hangs, the abandoned worker must not hold it forever
+                int n;
+                lock (sync)
+                {
+                    n = guard.Run(() => ReadUnlocked(tmp.AsSpan(0, len)));
+                }
+
+                tmp.AsSpan(0, n).CopyTo(buffer);
+                return n;
+            }
+            finally
+            {
+                System.Buffers.ArrayPool<byte>.Shared.Return(tmp);
+            }
+        }
+
+        return ReadCore(buffer);
+    }
+
+    private int ReadCore(Span<byte> buffer)
+    {
         lock (sync)
         {
-            if (!ownPosition)
-            {
-                return inner.Read(buffer);
-            }
-
-            inner.Position = _position;
-            var n = inner.Read(buffer);
-            _position += n;
-            return n;
+            return ReadUnlocked(buffer);
         }
+    }
+
+    private int ReadUnlocked(Span<byte> buffer)
+    {
+        if (!ownPosition)
+        {
+            return inner.Read(buffer);
+        }
+
+        inner.Position = _position;
+        var n = inner.Read(buffer);
+        _position += n;
+        return n;
     }
 
     public override long Seek(long offset, SeekOrigin origin)

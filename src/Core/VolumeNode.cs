@@ -147,7 +147,7 @@ public sealed class VolumeNode
             try
             {
                 // BitLocker To Go volumes carry a valid FAT boot sector – check for BitLocker first.
-                List<DiscUtils.FileSystemInfo> detected = IsBitLockerVolume() ? [] : FileSystemManager.DetectFileSystems(_info!).ToList();
+                List<DiscUtils.FileSystemInfo> detected = IsBitLockerVolume() ? [] : Guarded(() => FileSystemManager.DetectFileSystems(_info!).ToList());
                 if (detected.Count == 0)
                 {
                     FileSystemType = SniffUnsupported() ?? (_info!.BiosType == 0x82 ? "Linux swap" : null);
@@ -161,7 +161,7 @@ public sealed class VolumeNode
                     return;
                 }
 
-                _fs = detected[0].Open(_info!);
+                _fs = Guarded(() => detected[0].Open(_info!));
                 try
                 {
                     VolumeLabel = _fs.VolumeLabel;
@@ -171,7 +171,11 @@ public sealed class VolumeNode
                     // label is cosmetic
                 }
 
-                LoadAccountNames();
+                Guarded(() =>
+                {
+                    LoadAccountNames();
+                    return 0;
+                });
             }
             catch (Exception ex)
             {
@@ -276,6 +280,28 @@ public sealed class VolumeNode
 
     private DiscFileSystem Fs => _fs ?? throw new InvalidOperationException(Loc.T("err.noFs"));
 
+    private bool _hung;
+
+    /// <summary>Runs a parser call with the session's time limit; a volume whose parser hung is not touched again.</summary>
+    private T Guarded<T>(Func<T> call)
+    {
+        if (_hung)
+        {
+            throw new Security.FileSystemHangException();
+        }
+
+        try
+        {
+            return Session.Guard.Run(call);
+        }
+        catch (Security.FileSystemHangException)
+        {
+            _hung = true;
+            Error = Loc.T("sec.fsHang");
+            throw;
+        }
+    }
+
     /// <summary>Opens the raw volume content (for exporting a whole partition as image).</summary>
     public Stream OpenRawVolume()
     {
@@ -289,13 +315,16 @@ public sealed class VolumeNode
     {
         lock (Session.Sync)
         {
-            var result = new List<FsEntry>();
-            foreach (var p in Fs.GetFileSystemEntries(dir))
+            return Guarded(() =>
             {
-                result.Add(StatUnlocked(PathUtil.Normalize(p)));
-            }
+                var result = new List<FsEntry>();
+                foreach (var p in Fs.GetFileSystemEntries(dir))
+                {
+                    result.Add(StatUnlocked(PathUtil.Normalize(p)));
+                }
 
-            return result;
+                return result;
+            });
         }
     }
 
@@ -303,13 +332,16 @@ public sealed class VolumeNode
     {
         lock (Session.Sync)
         {
-            var result = new List<FsEntry>();
-            foreach (var p in Fs.GetDirectories(dir))
+            return Guarded(() =>
             {
-                result.Add(StatUnlocked(PathUtil.Normalize(p)));
-            }
+                var result = new List<FsEntry>();
+                foreach (var p in Fs.GetDirectories(dir))
+                {
+                    result.Add(StatUnlocked(PathUtil.Normalize(p)));
+                }
 
-            return result;
+                return result;
+            });
         }
     }
 
@@ -317,7 +349,10 @@ public sealed class VolumeNode
     {
         lock (Session.Sync)
         {
-            return StatUnlocked(path);
+            return Guarded(() =>
+            {
+                return StatUnlocked(path);
+            });
         }
     }
 
@@ -325,7 +360,10 @@ public sealed class VolumeNode
     {
         lock (Session.Sync)
         {
-            return PathUtil.IsRoot(path) || Fs.DirectoryExists(path);
+            return Guarded(() =>
+            {
+                return PathUtil.IsRoot(path) || Fs.DirectoryExists(path);
+            });
         }
     }
 
@@ -402,7 +440,8 @@ public sealed class VolumeNode
     {
         lock (Session.Sync)
         {
-            return new LockedStream(Fs.OpenFile(path, FileMode.Open, FileAccess.Read), Session.Sync);
+            var file = Guarded(() => Fs.OpenFile(path, FileMode.Open, FileAccess.Read));
+            return new LockedStream(file, Session.Sync, guard: Session.Guard);
         }
     }
 
@@ -429,7 +468,7 @@ public sealed class VolumeNode
 
     private IEnumerable<FsEntry> WalkCore(FsEntry dir, HashSet<long> chain, int depth, CancellationToken ct)
     {
-        if (depth > 128 || (dir.Inode is { } ino && !chain.Add(ino)))
+        if (depth > Extractor.MaxDepth || (dir.Inode is { } ino && !chain.Add(ino)))
         {
             yield break;
         }

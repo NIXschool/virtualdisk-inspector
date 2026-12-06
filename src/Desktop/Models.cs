@@ -45,7 +45,7 @@ public sealed class RowItem
         (Kind, type) = FileKinds.Classify(entry);
         TypeText = type;
         (Icon, IconBrush) = Brushes2.For(Kind);
-        Name = entry.Name;
+        Name = VirtualDiskInspector.Core.Security.FileSafety.DisplayName(entry.Name);
         SizeText = entry.IsDirectory || entry.Error != null ? "" : PathUtil.FormatSize(entry.Length);
         DateText = entry.ModifiedUtc is { } d ? d.ToLocalTime().ToString("g") : "";
         ModeText = entry.ModeString;

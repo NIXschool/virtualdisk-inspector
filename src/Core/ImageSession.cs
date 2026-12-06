@@ -34,6 +34,9 @@ public sealed class ImageSession : IDisposable
 
     public object Sync { get; } = new();
 
+    /// <summary>Time limit for file system parser calls (endless loops on crafted metadata).</summary>
+    internal Security.Watchdog Guard { get; } = new();
+
     public List<DiskInfo> Disks { get; } = [];
 
     public List<VolumeNode> Volumes { get; } = [];
@@ -174,7 +177,14 @@ public sealed class ImageSession : IDisposable
 
         foreach (var href in hrefs)
         {
-            var file = Path.Combine(dir, href!);
+            // the OVF is untrusted: only files inside its own folder (no network shares, no absolute or ../ paths)
+            var file = Security.PathSafety.TryResolve(dir, href!, allowAbsolute: false, out var unsafeReason);
+            if (file == null)
+            {
+                Warnings.Add(unsafeReason!);
+                continue;
+            }
+
             if (!File.Exists(file))
             {
                 Warnings.Add(Loc.T("warn.ovfMissing", href));
@@ -201,6 +211,16 @@ public sealed class ImageSession : IDisposable
         var ext = Path.GetExtension(file).ToLowerInvariant();
         if (ext is ".vmdk" or ".vhd" or ".vhdx" or ".avhdx" or ".vdi" or ".dmg" or ".xva" or ".iso")
         {
+            // references to other files (extents, parents) are checked before DiscUtils follows them;
+            // self-contained images are read through a guarded stream (truncated files must not spin forever)
+            if (Security.ReferenceCheck.Check(file))
+            {
+                var guarded = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 1 << 16);
+                _owned.Add(guarded);
+                AddDisk(OpenDiskStream(guarded, file), Path.GetFileName(file));
+                return;
+            }
+
             try
             {
                 // Path-based open supports multi-file images (descriptor + extents, differencing chains).
@@ -235,6 +255,7 @@ public sealed class ImageSession : IDisposable
     /// <summary>Opens a disk from a stream, choosing the format by content signature first, then by name.</summary>
     private VirtualDisk OpenDiskStream(Stream s, string name)
     {
+        s = new Security.EofGuardStream(s);
         var head = new byte[512];
         s.Position = 0;
         var n = s.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
