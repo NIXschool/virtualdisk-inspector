@@ -16,6 +16,13 @@ Alle Builds sind eigenständig – kein installiertes .NET nötig. Prüfsummen s
 Der Installer fragt nach Administratorrechten (Installation in den Programme-Ordner). Einstellungen liegen in
 `%APPDATA%\VirtualDiskInspector`.
 
+**Windows-11-Kontextmenü:** Damit *VirtualDisk Inspector* direkt im neuen Rechtsklick-Menü erscheint (ohne *Weitere
+Optionen anzeigen*), verlangt Windows ein signiertes App-Paket. Der Installer registriert deshalb ein kleines Paket ohne
+Programmdateien (nur der Menü-Handler `VdiContextMenu.dll` im Installationsordner) und trägt dessen **selbstsigniertes
+Zertifikat** *NIXschool VirtualDisk Inspector* in den Zertifikatspeicher *Vertrauenswürdige Personen* dieses Computers
+ein. Dieser Speicher gilt nur für App-Pakete. Die Deinstallation entfernt Paket und Zertifikat wieder. Die portable Version
+zeigt die Einträge unter *Weitere Optionen anzeigen*.
+
 ## Linux (x64)
 
 | Datei | Verwendung |

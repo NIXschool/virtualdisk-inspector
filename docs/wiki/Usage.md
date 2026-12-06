@@ -53,7 +53,7 @@ After installation (or menu `…` → *Add to right-click menu*) disk images get
 | Extract to folder next to it | starts immediately: everything readable goes into a folder named after the image (`server.vmdk` → `server\`), several volumes into one sub-folder each; the folder opens afterwards |
 | Compare with… | opens the [comparison](Compare) with this image as A and asks for B |
 
-**Windows:** Windows 11 shows the submenu under *Show more options* (Shift+F10); Windows 10 directly.
+**Windows:** with the installer the submenu appears directly in the Windows 11 menu (see [Installation](Installation)); the portable version shows it under *Show more options* (Shift+F10). Windows 10 shows it directly.
 **Linux:** Dolphin (KDE) – submenu *VirtualDisk Inspector*; Nemo (Cinnamon) – entries *VirtualDisk Inspector: …*;
 Thunar (XFCE) – submenu, after restarting Thunar (`thunar -q`); Nautilus (GNOME) – under *Scripts → VirtualDisk
 Inspector* (Nautilus offers no per-file-type menus without extensions). The .deb sets up Dolphin and Nemo for all users;

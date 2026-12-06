@@ -75,12 +75,12 @@ LangString SecMainName ${LANG_FRENCH} "Programme"
 LangString SecMainName ${LANG_SPANISH} "Programa"
 LangString SecMainName ${LANG_ITALIAN} "Programma"
 LangString SecMainName ${LANG_GREEK} "Πρόγραμμα"
-LangString SecAssocName ${LANG_ENGLISH} "Offer in Explorer under “Open with” (.vmdk, .ova, .ovf, .vhd(x), .vdi, .qcow2, .img, .iso …)"
-LangString SecAssocName ${LANG_GERMAN} "Im Explorer unter „Öffnen mit“ anbieten (.vmdk, .ova, .ovf, .vhd(x), .vdi, .qcow2, .img, .iso …)"
-LangString SecAssocName ${LANG_FRENCH} "Proposer dans l'Explorateur sous « Ouvrir avec » (.vmdk, .ova, .ovf, .vhd(x), .vdi, .qcow2, .img, .iso …)"
-LangString SecAssocName ${LANG_SPANISH} "Ofrecer en el Explorador en «Abrir con» (.vmdk, .ova, .ovf, .vhd(x), .vdi, .qcow2, .img, .iso …)"
-LangString SecAssocName ${LANG_ITALIAN} "Proponi in Esplora file in “Apri con” (.vmdk, .ova, .ovf, .vhd(x), .vdi, .qcow2, .img, .iso …)"
-LangString SecAssocName ${LANG_GREEK} "Εμφάνιση στην Εξερεύνηση στο «Άνοιγμα με» (.vmdk, .ova, .ovf, .vhd(x), .vdi, .qcow2, .img, .iso …)"
+LangString SecAssocName ${LANG_ENGLISH} "Offer in Explorer: right-click menu and “Open with” (.vmdk, .ova, .ovf, .vhd(x), .vdi, .qcow2, .img, .iso …)"
+LangString SecAssocName ${LANG_GERMAN} "Im Explorer anbieten: Rechtsklick-Menü und „Öffnen mit“ (.vmdk, .ova, .ovf, .vhd(x), .vdi, .qcow2, .img, .iso …)"
+LangString SecAssocName ${LANG_FRENCH} "Proposer dans l'Explorateur : menu contextuel et « Ouvrir avec » (.vmdk, .ova, .ovf, .vhd(x), .vdi, .qcow2, .img, .iso …)"
+LangString SecAssocName ${LANG_SPANISH} "Ofrecer en el Explorador: menú contextual y «Abrir con» (.vmdk, .ova, .ovf, .vhd(x), .vdi, .qcow2, .img, .iso …)"
+LangString SecAssocName ${LANG_ITALIAN} "Proponi in Esplora file: menu contestuale e “Apri con” (.vmdk, .ova, .ovf, .vhd(x), .vdi, .qcow2, .img, .iso …)"
+LangString SecAssocName ${LANG_GREEK} "Εμφάνιση στην Εξερεύνηση: μενού δεξιού κλικ και «Άνοιγμα με» (.vmdk, .ova, .ovf, .vhd(x), .vdi, .qcow2, .img, .iso …)"
 LangString SecDesktopName ${LANG_ENGLISH} "Desktop shortcut"
 LangString SecDesktopName ${LANG_GERMAN} "Desktop-Verknüpfung"
 LangString SecDesktopName ${LANG_FRENCH} "Raccourci sur le bureau"
@@ -112,6 +112,18 @@ LangString CloseApp ${LANG_FRENCH} "VirtualDisk Inspector est encore ouvert. Veu
 LangString CloseApp ${LANG_SPANISH} "VirtualDisk Inspector sigue en ejecución. Ciérrelo y haga clic en Reintentar."
 LangString CloseApp ${LANG_ITALIAN} "VirtualDisk Inspector è ancora in esecuzione. Chiudilo e fai clic su Riprova."
 LangString CloseApp ${LANG_GREEK} "Το VirtualDisk Inspector εκτελείται ακόμη. Κλείστε το και πατήστε Επανάληψη."
+LangString Win11Menu ${LANG_ENGLISH} "Registering the Windows 11 context menu …"
+LangString Win11Menu ${LANG_GERMAN} "Registriere das Windows-11-Kontextmenü …"
+LangString Win11Menu ${LANG_FRENCH} "Enregistrement du menu contextuel de Windows 11 …"
+LangString Win11Menu ${LANG_SPANISH} "Registrando el menú contextual de Windows 11…"
+LangString Win11Menu ${LANG_ITALIAN} "Registrazione del menu contestuale di Windows 11 …"
+LangString Win11Menu ${LANG_GREEK} "Καταχώριση του μενού περιβάλλοντος των Windows 11 …"
+LangString Win11MenuFailed ${LANG_ENGLISH} "Windows 11 context menu could not be registered – the entries remain available under “Show more options”."
+LangString Win11MenuFailed ${LANG_GERMAN} "Windows-11-Kontextmenü konnte nicht registriert werden – die Einträge bleiben unter „Weitere Optionen anzeigen“ verfügbar."
+LangString Win11MenuFailed ${LANG_FRENCH} "Le menu contextuel de Windows 11 n'a pas pu être enregistré – les entrées restent disponibles sous « Afficher plus d'options »."
+LangString Win11MenuFailed ${LANG_SPANISH} "No se pudo registrar el menú contextual de Windows 11; las entradas siguen disponibles en «Mostrar más opciones»."
+LangString Win11MenuFailed ${LANG_ITALIAN} "Impossibile registrare il menu contestuale di Windows 11 – le voci restano disponibili in «Mostra altre opzioni»."
+LangString Win11MenuFailed ${LANG_GREEK} "Δεν ήταν δυνατή η καταχώριση του μενού των Windows 11 – οι καταχωρίσεις παραμένουν στο «Εμφάνιση περισσότερων επιλογών»."
 LangString CtxOpen ${LANG_ENGLISH} "Open"
 LangString CtxOpen ${LANG_GERMAN} "Öffnen"
 LangString CtxOpen ${LANG_FRENCH} "Ouvrir"
@@ -223,6 +235,18 @@ Section "$(SecMainName)" SecMain
   !insertmacro EnsureNotRunning "$INSTDIR\${EXENAME}"
   File "${DIST}\${EXENAME}"
   File "${DIST}\vdinspect.exe"
+!ifdef SHELLPKG
+  ; Windows 11 context menu (signed sparse package + IExplorerCommand DLL). The DLL may still be loaded by Explorer's
+  ; COM surrogate during an update: a loaded DLL can be renamed, the old copy goes at the next restart.
+  ${If} ${FileExists} "$INSTDIR\VdiContextMenu.dll"
+    Delete "$INSTDIR\VdiContextMenu.dll.old"
+    Rename "$INSTDIR\VdiContextMenu.dll" "$INSTDIR\VdiContextMenu.dll.old"
+    Delete /REBOOTOK "$INSTDIR\VdiContextMenu.dll.old"
+  ${EndIf}
+  File "${DIST}\win-shell\VdiContextMenu.dll"
+  File "${DIST}\win-shell\VirtualDiskInspector-shell.msix"
+  File "${DIST}\win-shell\vdinspect.cer"
+!endif
   File "..\README.md"
   File "..\README.de.md"
   File "..\LICENSE"
@@ -268,6 +292,21 @@ Section "$(SecAssocName)" SecAssoc
   !insertmacro RegisterExt ".iso"
   !insertmacro RegisterExt ".dmg"
   !insertmacro RegisterExt ".xva"
+!ifdef SHELLPKG
+  ; Windows 11 (build 22000+): entry directly in the new context menu, without "Show more options".
+  ; Self-signed package: its certificate is trusted for app packages only (store "Trusted People").
+  ReadRegStr $1 HKLM "SOFTWARE\Microsoft\Windows NT\CurrentVersion" "CurrentBuildNumber"
+  ${If} $1 >= 22000
+    DetailPrint "$(Win11Menu)"
+    nsExec::ExecToLog 'certutil -f -addstore TrustedPeople "$INSTDIR\vdinspect.cer"'
+    Pop $0
+    nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Add-AppxPackage -Path \"$INSTDIR\VirtualDiskInspector-shell.msix\" -ExternalLocation \"$INSTDIR\" -ForceApplicationShutdown -ForceUpdateFromAnyVersion"'
+    Pop $0
+    ${If} $0 != 0
+      DetailPrint "$(Win11MenuFailed)"
+    ${EndIf}
+  ${EndIf}
+!endif
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
 
@@ -277,6 +316,15 @@ SectionEnd
 
 Section "Uninstall"
   !insertmacro EnsureNotRunning "$INSTDIR\${EXENAME}"
+  ; Windows 11 context menu package and its certificate
+  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Get-AppxPackage -Name NIXschool.VirtualDiskInspector | Remove-AppxPackage"'
+  Pop $0
+  nsExec::ExecToLog 'certutil -delstore TrustedPeople "NIXschool VirtualDisk Inspector"'
+  Pop $0
+  Delete /REBOOTOK "$INSTDIR\VdiContextMenu.dll"
+  Delete "$INSTDIR\VdiContextMenu.dll.old"
+  Delete "$INSTDIR\VirtualDiskInspector-shell.msix"
+  Delete "$INSTDIR\vdinspect.cer"
   Delete "$INSTDIR\${EXENAME}"
   Delete "$INSTDIR\vdinspect.exe"
   Delete "$INSTDIR\README.md"

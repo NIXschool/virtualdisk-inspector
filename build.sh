@@ -18,8 +18,14 @@ dotnet publish src/App "${PUB[@]}" -p:IncludeNativeLibrariesForSelfExtract=true
 dotnet publish src/Cli "${PUB[@]}"
 cp -f dist/VirtualDiskInspector.exe "dist/VirtualDiskInspector-$VERSION-portable.exe"
 cp -f dist/vdinspect.exe "dist/vdinspect-$VERSION-win-x64.exe"
+# Windows 11 context menu (DLL + signed sparse package; skipped without MinGW, certificate or Windows SDK)
+SHELLPKG=()
+if command -v x86_64-w64-mingw32-g++ >/dev/null; then
+  installer/msix/build-shellpkg.sh
+  [ -f dist/win-shell/VirtualDiskInspector-shell.msix ] && SHELLPKG=(-DSHELLPKG)
+fi
 if command -v makensis >/dev/null; then
-  (cd installer && makensis -V2 -DVERSION="$VERSION" -DDIST=../dist VirtualDiskInspector.nsi)
+  (cd installer && makensis -V2 -DVERSION="$VERSION" -DDIST=../dist "${SHELLPKG[@]}" VirtualDiskInspector.nsi)
 else
   echo "makensis not found – installer skipped" >&2
 fi

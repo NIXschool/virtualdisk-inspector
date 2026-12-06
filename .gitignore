@@ -5,3 +5,4 @@ tests/
 *.user
 .vs/
 .release.env
+.signing/

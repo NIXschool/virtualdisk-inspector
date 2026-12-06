@@ -1,0 +1,4 @@
+LIBRARY VdiContextMenu
+EXPORTS
+    DllGetClassObject PRIVATE
+    DllCanUnloadNow PRIVATE

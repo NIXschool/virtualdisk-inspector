@@ -16,6 +16,13 @@ All builds are self-contained – no .NET installation is required. Verify downl
 The installer asks for administrator rights (installation into Program Files). Settings are stored in
 `%APPDATA%\VirtualDiskInspector`.
 
+**Windows 11 context menu:** to show *VirtualDisk Inspector* directly in the new right-click menu (without *Show more
+options*), Windows requires a signed app package. The installer therefore registers a small package without program files
+(only the menu handler `VdiContextMenu.dll` in the installation folder) and adds its **self-signed certificate**
+*NIXschool VirtualDisk Inspector* to the certificate store *Trusted People* of this computer. This store only applies to
+app packages. Uninstalling removes package and certificate again. The portable version shows the entries under
+*Show more options*.
+
 ## Linux (x64)
 
 | File | Use |

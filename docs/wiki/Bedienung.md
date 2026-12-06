@@ -54,7 +54,7 @@ Nach der Installation (oder Menü `…` → *Ins Rechtsklick-Menü eintragen*) h
 | In Ordner daneben entpacken | startet sofort: alles Lesbare landet in einem Ordner mit dem Namen des Images (`server.vmdk` → `server\`), mehrere Volumes in je einem Unterordner; der Ordner öffnet sich danach |
 | Vergleichen mit… | öffnet den [Vergleich](Vergleichen) mit diesem Image als A und fragt nach B |
 
-**Windows:** Windows 11 zeigt das Untermenü unter *Weitere Optionen anzeigen* (Umschalt+F10), Windows 10 direkt.
+**Windows:** Mit dem Installer erscheint das Untermenü direkt im Windows-11-Menü (siehe [Installation](Installation-de)); die portable Version zeigt es unter *Weitere Optionen anzeigen* (Umschalt+F10). Windows 10 zeigt es direkt.
 **Linux:** Dolphin (KDE) – Untermenü *VirtualDisk Inspector*; Nemo (Cinnamon) – Einträge *VirtualDisk Inspector: …*;
 Thunar (XFCE) – Untermenü, nach Neustart von Thunar (`thunar -q`); Nautilus (GNOME) – unter *Skripte → VirtualDisk
 Inspector* (Nautilus bietet ohne Erweiterungen keine Menüs je Dateityp). Das .deb richtet Dolphin und Nemo für alle Benutzer
