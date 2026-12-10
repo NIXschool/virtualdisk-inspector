@@ -14,5 +14,5 @@ Icon=virtualdisk-inspector
 Terminal=false
 Categories=System;Utility;FileTools;
 MimeType=application/x-vmdk-disk;application/x-vhd-disk;application/x-vhdx-disk;application/x-vdi-disk;application/x-qemu-disk;application/ovf;application/x-raw-disk-image;application/x-cd-image;application/x-apple-diskimage;application/x-virtualbox-vmdk;application/x-virtualbox-vdi;application/x-virtualbox-vhd;application/x-virtualbox-vhdx;application/x-virtualbox-ova;application/x-virtualbox-ovf;application/x-vmdk;application/x-ovf;application/zip;application/x-7z-compressed;application/vnd.rar;application/x-rar;application/x-tar;application/x-compressed-tar;application/x-bzip-compressed-tar;application/x-xz-compressed-tar;application/x-zstd-compressed-tar;application/gzip;application/x-bzip;application/x-bzip2;application/x-xz;application/zstd;
-Keywords=vmdk;ova;ovf;vhd;vhdx;vdi;qcow2;disk;image;virtual;extract;zip;7z;rar;tar;archive;
+Keywords=vmdk;ova;ovf;vhd;vhdx;vdi;qcow2;vma;proxmox;disk;image;virtual;extract;zip;7z;rar;tar;archive;
 StartupWMClass=virtualdisk-inspector

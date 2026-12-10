@@ -148,7 +148,7 @@ public partial class CompareWindow : Window
         var dlg = new OpenFileDialog
         {
             Title = Loc.T("cmp.addImage").TrimEnd('…'),
-            Filter = Loc.T("open.filter") + "|" + string.Join(";", ShellIntegration.ImageExtensions.Select(x => "*" + x)) + "|" + Loc.T("open.allFiles") + "|*.*",
+            Filter = Loc.T("open.filter") + "|" + string.Join(";", ShellIntegration.ImageExtensions.Select(x => "*" + x)) + ";*.vma.lzo|" + Loc.T("open.allFiles") + "|*.*",
         };
         if (dlg.ShowDialog(this) != true)
         {

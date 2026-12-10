@@ -6,3 +6,4 @@ tests/
 .vs/
 .release.env
 .signing/
+build-test/

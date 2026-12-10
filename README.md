@@ -37,7 +37,7 @@ All builds are self-contained – no .NET installation required. Linux needs X11
 
 | Layer | Formats |
 |---|---|
-| Containers | VMDK (monolithic, split, **streamOptimized**/OVF exports), OVA (opened directly), OVF (all referenced disks), VHD, VHDX, VDI, **QCOW2** (v2/v3, compressed, backing files, LUKS-encrypted), raw (.img/.dd/.bin), ISO, DMG, XVA |
+| Containers | VMDK (monolithic, split, **streamOptimized**/OVF exports), OVA (opened directly), OVF (all referenced disks), VHD, VHDX, VDI, **QCOW2** (v2/v3, compressed, backing files, LUKS-encrypted), raw (.img/.dd/.bin), ISO, DMG, XVA, **Proxmox backups** (VMA, also .vma.zst/.lzo/.gz, every disk of the VM) |
 | Volumes | MBR, GPT, **LVM2** (also spanning several disks), whole-disk file systems |
 | File systems | ext2/3/4, XFS, Btrfs, NTFS, FAT, HFS+, SquashFS, ISO 9660, UDF |
 | Archives | ZIP, 7z, RAR (4/5), TAR, .tar.gz/.tgz, .tar.bz2, .tar.xz, .tar.zst, single .gz/.bz2/.xz/.zst – also password protected (ZIP AES/ZipCrypto, 7z AES, RAR incl. encrypted file names) |

@@ -9,7 +9,7 @@ namespace VirtualDiskInspector.App;
 /// <summary>Windows shell helpers: temp folder, opening files/folders, "Open with" registration (per user, no admin).</summary>
 internal static class ShellIntegration
 {
-    public static readonly string[] DiskImageExtensions = [".vmdk", ".ova", ".ovf", ".vhd", ".vhdx", ".avhdx", ".vdi", ".qcow2", ".qcow", ".img", ".iso", ".dmg", ".xva"];
+    public static readonly string[] DiskImageExtensions = [".vmdk", ".ova", ".ovf", ".vhd", ".vhdx", ".avhdx", ".vdi", ".qcow2", ".qcow", ".img", ".iso", ".dmg", ".xva", ".vma"];
 
     /// <summary>Disk images and archives (open dialog, "Open with", right-click menu). Never registered as default program.</summary>
     public static readonly string[] ImageExtensions = [.. DiskImageExtensions, .. VirtualDiskInspector.Core.Archives.ArchiveFormats.Extensions];

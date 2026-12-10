@@ -76,6 +76,9 @@
             <desktop5:ItemType Type=".xva">
               <desktop5:Verb Id="VirtualDiskInspector" Clsid="081D017A-0EAB-4727-A798-181D2EAD7BFB" />
             </desktop5:ItemType>
+            <desktop5:ItemType Type=".vma">
+              <desktop5:Verb Id="VirtualDiskInspector" Clsid="081D017A-0EAB-4727-A798-181D2EAD7BFB" />
+            </desktop5:ItemType>
             <desktop5:ItemType Type=".zip">
               <desktop5:Verb Id="VirtualDiskInspector" Clsid="081D017A-0EAB-4727-A798-181D2EAD7BFB" />
             </desktop5:ItemType>

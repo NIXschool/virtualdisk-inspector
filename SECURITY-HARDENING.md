@@ -64,6 +64,8 @@ reference tools create are refused with a clear message:
 | VMDK/VHD/VHDX references | descriptors ≤ 1 MiB, locators ≤ 4 KiB, metadata ≤ 64 MiB |
 | Folder depth | 512 levels (extraction, archive writing, comparison, tree) – deeper parts are reported, not silently skipped |
 | Zip symlink targets | ≤ 4 KiB |
+| Proxmox VMA | header ≤ 64 MiB with valid MD5, every extent header checked (magic, archive UUID, MD5, block count); clusters outside the disk or stored twice are refused; the cluster table grows only with clusters actually present (a huge declared disk size costs no memory); `.vma.zst/.lzo/.gz` unpack within the temp budget |
+| LZO (`.vma.lzo`) | blocks ≤ 64 MiB, every back reference bounds-checked, Adler-32/CRC-32 of each block verified |
 
 ### 4. Parser hangs
 
@@ -116,6 +118,10 @@ truncated VHDX/VMDK files whose data blocks lie behind the end of the file).
   in every format (ext4, FAT, QCOW2, VMDK flat/sparse/stream, VHD, VHDX, VDI, LUKS1/2, BitLocker, ZIP, 7z, TAR, gz,
   xz, RAR, encrypted 7z/RAR); each case runs `info` and `extract-all` with a 1 GiB heap limit, 300 MB temp budget and
   a timeout. Crashes and hangs are kept as findings.
+- **VMA/LZO fuzzer** (`tests/vmafuzz.py`): structure-aware – mutates VMA header fields, blob buffer, device table and
+  extent headers and then recomputes the MD5 checksums, so the mutations reach the parser; for `.vma.lzo` it also
+  strips the block checksums so damaged LZO streams reach the decoder. Test archives come from Proxmox' own `vma`
+  tool and from `tests/vmagen.py` (shuffled clusters and RAM state like a live backup), checked with `vma verify`.
 - Regression suites: BitLocker (37 cases + real Windows 11 volumes), archives (18 formats byte-exact), comparison,
   LUKS, QCOW2 chains, multi-file VMDK, OVF, VHDX differencing.
 
@@ -153,7 +159,7 @@ Platte füllen, das Programm einfrieren oder den Nutzer zum Ausführen von Code 
    echten Disk-Images.
 2. **Kompressionsbomben:** Temporäres Entpacken höchstens bis „freier Speicher minus Reserve“ (2 GiB, auf kleinen Laufwerken 10 %); Einträge, die größer als
    angegeben sind, werden gestoppt; höchstens 2 000 000 Einträge; Platzprüfung vor temporären Kopien.
-3. **Unplausible Parameter** (QCOW2-L1-Tabelle, LUKS-Iterationen/Argon2-Speicher/Stripes, Ordnertiefe > 512) werden mit
+3. **Unplausible Parameter** (QCOW2-L1-Tabelle, LUKS-Iterationen/Argon2-Speicher/Stripes, Ordnertiefe > 512, Proxmox-VMA-Header und -Extents mit MD5-Prüfung, LZO-Blöcke) werden mit
    klarer Meldung abgelehnt bzw. gemeldet – Grenzwerte siehe Tabelle oben.
 4. **Hängende Parser:** Watchdog mit 60 s Zeitlimit für alle Dateisystemzugriffe; EOF-Schutz für abgeschnittene
    VHDX/VHD/VDI/VMDK-Dateien („Die Image-Datei endet vorzeitig“).

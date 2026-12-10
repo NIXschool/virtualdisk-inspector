@@ -173,7 +173,7 @@ public partial class MainWindow : Window
             AllowMultiple = true,
             FileTypeFilter =
             [
-                new FilePickerFileType(Loc.T("open.filter")) { Patterns = LinuxShell.ImageExtensions.Select(x => "*" + x).ToList() },
+                new FilePickerFileType(Loc.T("open.filter")) { Patterns = [.. LinuxShell.ImageExtensions.Select(x => "*" + x), "*.vma.lzo"] },
                 new FilePickerFileType(Loc.T("open.allFiles")) { Patterns = ["*"] },
             ],
         };

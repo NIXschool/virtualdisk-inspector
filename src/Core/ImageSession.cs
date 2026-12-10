@@ -12,13 +12,13 @@ namespace VirtualDiskInspector.Core;
 public sealed record DiskInfo(string Label, string Format, long Capacity);
 
 /// <summary>
-/// An opened image file (.vmdk, .vhd(x), .vdi, .img, .iso, .ova, .ovf, ...) with all disks and volumes it contains.
+/// An opened image file (.vmdk, .vhd(x), .vdi, .img, .iso, .ova, .ovf, .vma, ...) with all disks and volumes it contains.
 /// All DiscUtils access of this session is serialised through <see cref="Sync"/>.
 /// </summary>
 public sealed class ImageSession : IDisposable
 {
     private static readonly string[] DiskExtensions =
-        [".vmdk", ".vhd", ".vhdx", ".avhdx", ".vdi", ".img", ".raw", ".dd", ".bin", ".iso", ".dmg", ".xva", ".qcow", ".qcow2"];
+        [".vmdk", ".vhd", ".vhdx", ".avhdx", ".vdi", ".img", ".raw", ".dd", ".bin", ".iso", ".dmg", ".xva", ".qcow", ".qcow2", ".vma"];
 
     private readonly List<IDisposable> _owned = [];
     private readonly List<VirtualDisk> _disks = [];
@@ -48,7 +48,16 @@ public sealed class ImageSession : IDisposable
     public static bool IsSupportedFile(string name)
     {
         var ext = Path.GetExtension(name).ToLowerInvariant();
-        return ext is ".ova" or ".ovf" || (DiskExtensions.Contains(ext) && ext is not (".bin" or ".dd" or ".raw")) || Archives.ArchiveFormats.HasArchiveExtension(name);
+        return ext is ".ova" or ".ovf" || (DiskExtensions.Contains(ext) && ext is not (".bin" or ".dd" or ".raw"))
+            || Archives.ArchiveFormats.HasArchiveExtension(name) || IsCompressedVma(name);
+    }
+
+    /// <summary>Compressed Proxmox backup (vzdump-qemu-….vma.zst/.lzo/.gz), opened as disks rather than as an archive.</summary>
+    private static bool IsCompressedVma(string name)
+    {
+        var lower = name.ToLowerInvariant();
+        return lower.EndsWith(".vma.zst", StringComparison.Ordinal) || lower.EndsWith(".vma.lzo", StringComparison.Ordinal)
+            || lower.EndsWith(".vma.gz", StringComparison.Ordinal);
     }
 
     public static ImageSession Open(string path)
@@ -76,7 +85,8 @@ public sealed class ImageSession : IDisposable
     private void Load()
     {
         var ext = Path.GetExtension(SourcePath).ToLowerInvariant();
-        if (Archives.ArchiveFormats.HasArchiveExtension(SourcePath) || (!DiskExtensions.Contains(ext) && ext is not (".ova" or ".ovf") && IsArchiveFile(SourcePath)))
+        if (!IsCompressedVma(SourcePath) && (Archives.ArchiveFormats.HasArchiveExtension(SourcePath)
+            || (!DiskExtensions.Contains(ext) && ext is not (".ova" or ".ovf") && IsArchiveFile(SourcePath))))
         {
             LoadArchive();
             return;
@@ -84,6 +94,9 @@ public sealed class ImageSession : IDisposable
 
         switch (ext)
         {
+            case ".zst" or ".lzo" or ".gz" when IsCompressedVma(SourcePath):
+                LoadCompressedVma(SourcePath);
+                break;
             case ".ova":
                 LoadOva(SourcePath);
                 break;
@@ -209,6 +222,14 @@ public sealed class ImageSession : IDisposable
     {
         VirtualDisk? disk = null;
         var ext = Path.GetExtension(file).ToLowerInvariant();
+        if (ext == ".vma" || HasVmaSignature(file))
+        {
+            var vmaFile = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 1 << 16);
+            _owned.Add(vmaFile);
+            LoadVma(vmaFile);
+            return;
+        }
+
         if (ext is ".vmdk" or ".vhd" or ".vhdx" or ".avhdx" or ".vdi" or ".dmg" or ".xva" or ".iso")
         {
             // references to other files (extents, parents) are checked before DiscUtils follows them;
@@ -247,6 +268,77 @@ public sealed class ImageSession : IDisposable
 
         AddDisk(disk, Path.GetFileName(file));
     }
+
+    private static bool HasVmaSignature(string file)
+    {
+        try
+        {
+            using var fs = File.OpenRead(file);
+            Span<byte> head = stackalloc byte[4];
+            return fs.ReadAtLeast(head, 4, throwOnEndOfStream: false) == 4 && VmaArchive.IsVma(head);
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Proxmox backup: every disk image in the archive becomes a disk of this session.</summary>
+    private void LoadVma(Stream file)
+    {
+        var vma = VmaArchive.Open(file, ownsFile: false);
+        _owned.Add(vma);
+        Warnings.AddRange(vma.Warnings);
+        VmConfig = vma.Configs.Select(c => (c.Name, c.Data)).ToList();
+        foreach (var dev in vma.Devices)
+        {
+            if (dev.MissingClusters > 0)
+            {
+                Warnings.Add(Loc.T("warn.vmaMissing", dev.Name, PathUtil.FormatSize(dev.MissingClusters * VmaArchive.ClusterSize)));
+            }
+
+            var disk = new DiscUtils.Raw.Disk(SparseStream.FromStream(dev.Open(), Ownership.Dispose), Ownership.Dispose);
+            _formatLabels[disk] = "Proxmox VMA";
+            AddDisk(disk, dev.Name);
+        }
+    }
+
+    /// <summary>
+    /// .vma.zst/.lzo/.gz cannot be read at random positions: the archive is decompressed into the session's temp folder
+    /// once (within the temp budget, so a compression bomb cannot fill the drive) and opened from there.
+    /// </summary>
+    private void LoadCompressedVma(string path)
+    {
+        Directory.CreateDirectory(TempDir);
+        var budget = new Security.TempBudget(Security.Limits.TempBudget(TempDir));
+        var tmp = Path.Combine(TempDir, "backup.vma");
+        using (var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 1 << 16))
+        using (var output = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 20))
+        {
+            var head = new byte[16];
+            var n = input.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
+            input.Position = 0;
+            if (Lzop.IsLzop(head.AsSpan(0, n)))
+            {
+                Lzop.Decompress(input, output, budget);
+            }
+            else if (Archives.ArchiveFormats.Detect(input) is { } kind && Archives.ArchiveFormats.IsCompressedStream(kind))
+            {
+                Archives.ArchiveFormats.Decompress(kind, input, output, budget);
+            }
+            else
+            {
+                throw new InvalidDataException(Loc.T("err.vmaCompression", Path.GetFileName(path)));
+            }
+        }
+
+        var fs = new FileStream(tmp, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 1 << 16);
+        _owned.Add(fs);
+        LoadVma(fs);
+    }
+
+    /// <summary>Configuration files of a Proxmox backup (qemu-server.conf …); empty for other images.</summary>
+    public List<(string Name, byte[] Data)> VmConfig { get; private set; } = [];
 
     /// <summary>Format labels for disks that DiscUtils sees as raw (e.g. QCOW2, decoded by our own reader).</summary>
     private readonly Dictionary<VirtualDisk, string> _formatLabels = [];

@@ -142,7 +142,7 @@ public partial class MainWindow : Window
         {
             Title = Loc.T("open.dialogTitle"),
             Multiselect = true,
-            Filter = Loc.T("open.filter") + "|" + string.Join(";", ShellIntegration.ImageExtensions.Select(x => "*" + x)) + "|" + Loc.T("open.allFiles") + "|*.*",
+            Filter = Loc.T("open.filter") + "|" + string.Join(";", ShellIntegration.ImageExtensions.Select(x => "*" + x)) + ";*.vma.lzo|" + Loc.T("open.allFiles") + "|*.*",
         };
         if (_settings.LastOpenDir != null && Directory.Exists(_settings.LastOpenDir))
         {

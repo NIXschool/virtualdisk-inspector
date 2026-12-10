@@ -6,7 +6,7 @@ namespace VirtualDiskInspector.Desktop;
 /// <summary>Desktop integration on Linux: temp folder, xdg-open, application menu entry with MIME types.</summary>
 internal static class LinuxShell
 {
-    public static readonly string[] ImageExtensions = [".vmdk", ".ova", ".ovf", ".vhd", ".vhdx", ".avhdx", ".vdi", ".qcow2", ".qcow", ".img", ".iso", ".dmg", ".xva", ".raw", .. VirtualDiskInspector.Core.Archives.ArchiveFormats.Extensions];
+    public static readonly string[] ImageExtensions = [".vmdk", ".ova", ".ovf", ".vhd", ".vhdx", ".avhdx", ".vdi", ".qcow2", ".qcow", ".img", ".iso", ".dmg", ".xva", ".vma", ".raw", .. VirtualDiskInspector.Core.Archives.ArchiveFormats.Extensions];
 
     // Current shared-mime-info names (x-vmdk-disk, x-vhdx-disk, …) plus the older VirtualBox ones.
     internal static readonly string[] MimeTypes =
